@@ -1,0 +1,17 @@
+{
+  "name": "Mark & Francis",
+  "short_name": "M&F",
+  "description": "Shared Fund, Expense Game & Fitness Tracker",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
