@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.png">
+  <title>Mark & Francis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-base: #eef2ff;
+      --bg-mesh: radial-gradient(at 0% 0%, rgba(99,102,241,.22) 0px, transparent 50%),
+                 radial-gradient(at 100% 0%, rgba(16,185,129,.18) 0px, transparent 48%),
+                 radial-gradient(at 100% 100%, rgba(245,158,11,.15) 0px, transparent 50%),
+                 radial-gradient(at 0% 100%, rgba(236,72,153,.14) 0px, transparent 50%);
+      --surface: rgba(255, 255, 255, 0.78);
+      --surface-solid: #ffffff;
+      --surface-subtle: rgba(241, 245, 249, 0.85);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: rgba(255, 255, 255, 0.7);
+      --border-soft: rgba(15, 23, 42, 0.08);
+      --primary: #4f46e5;
+      --primary-grad: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      --teal-grad: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
+      --rose-grad: linear-gradient(135deg, #e11d48 0%, #f97316 100%);
+      --emerald-bg: rgba(16, 185, 129, 0.14);
+      --emerald-text: #047857;
+      --rose: #ef4444;
+      --rose-bg: rgba(239, 68, 68, 0.14);
+      --rose-text: #b91c1c;
+      --teal-bg: rgba(13, 148, 136, 0.14);
+      --teal-text: #0f766e;
+      --mark-bg: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+      --mark-text: #3730a3;
+      --francis-bg: linear-gradient(135deg, #fef3c7, #fde68a);
+      --francis-text: #92400e;
+      --shadow-card: 0 10px 30px -10px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255,255,255,.8);
+      --shadow-btn: 0 8px 20px -6px rgba(79, 70, 229, 0.55);
+      --shadow-teal: 0 8px 20px -6px rgba(13, 148, 136, 0.5);
+      --radius: 20px;
+      --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+
+    body.dark {
+      --bg-base: #0b1120;
+      --bg-mesh: radial-gradient(at 0% 0%, rgba(79,70,229,.28) 0px, transparent 50%),
+                 radial-gradient(at 100% 0%, rgba(16,185,129,.18) 0px, transparent 48%),
+                 radial-gradient(at 100% 100%, rgba(245,158,11,.14) 0px, transparent 50%),
+                 radial-gradient(at 0% 100%, rgba(139,92,246,.2) 0px, transparent 50%);
+      --surface: rgba(30, 41, 59, 0.72);
+      --surface-solid: #1e293b;
+      --surface-subtle: rgba(51, 65, 85, 0.7);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-soft: rgba(255, 255, 255, 0.1);
+      --emerald-text: #34d399;
+      --rose-text: #fb7185;
+      --teal-text: #2dd4bf;
+      --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255,255,255,.06);
+      --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23818cf8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+
+    * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; padding: 16px 14px 104px;
+      background-color: var(--bg-base);
+      background-image: var(--bg-mesh);
+      background-attachment: fixed;
+      color: var(--text-main);
+      min-height: 100vh;
+      transition: background-color .25s ease, color .25s ease;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+
+    /* Auth Screen */
+    .auth-wrap { min-height: 86vh; display: flex; align-items: center; justify-content: center; }
+    .auth-card {
+      width: 100%; max-width: 400px; padding: 32px 26px; text-align: center;
+      background: var(--surface); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border); border-radius: 26px; box-shadow: var(--shadow-card);
+    }
+    .auth-logo {
+      width: 60px; height: 60px; margin: 0 auto 14px; border-radius: 18px;
+      background: var(--primary-grad); color: #fff; font-size: 1.7rem;
+      display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-btn);
+    }
+    .user-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; }
+    .user-btn {
+      padding: 13px; border-radius: 14px; border: 1.5px solid var(--border-soft);
+      background: var(--surface-subtle); color: var(--text-main); font-weight: 700; cursor: pointer;
+      transition: all .18s ease;
+    }
+    .user-btn.selected {
+      border-color: var(--primary); background: rgba(79,70,229,.12); color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79,70,229,.12);
+    }
+    .pin-input { text-align: center; letter-spacing: 0.4em; font-size: 1.45rem !important; font-weight: 800; }
+    .auth-hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 10px; }
+
+    /* Header */
+    .header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+    @media (min-width: 768px) { body { padding: 28px 24px 48px; } }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 14px; background: var(--primary-grad);
+      color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.3rem;
+      box-shadow: var(--shadow-btn);
+    }
+    .brand h1 { margin: 0; font-size: 1.18rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand p { margin: 2px 0 0; font-size: 0.78rem; color: var(--text-muted); font-weight: 500; }
+
+    .header-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .pill-btn {
+      padding: 8px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+      background: var(--surface); color: var(--text-main); border: 1px solid var(--border);
+      box-shadow: var(--shadow-card); backdrop-filter: blur(12px); cursor: pointer;
+      transition: transform .15s ease, background .2s ease;
+    }
+    .pill-btn:hover { transform: translateY(-1px); }
+    .pill-btn:active { transform: scale(0.95); }
+    .logout-btn { background: var(--rose-bg); color: var(--rose-text); border-color: transparent; box-shadow: none; }
+
+    /* Emoji App Dock */
+    .tab-bar {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 900;
+      display: flex; align-items: center; gap: 6px; padding: 8px 10px;
+      background: var(--surface); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border); border-radius: 24px;
+      box-shadow: 0 18px 40px -10px rgba(15, 23, 42, 0.25);
+    }
+    @media (min-width: 860px) {
+      .tab-bar { position: sticky; top: 14px; bottom: auto; transform: none; width: fit-content; margin: 0 auto 22px; }
+    }
+    .tab-btn {
+      position: relative; width: 48px; height: 48px; border: none; border-radius: 16px;
+      background: transparent; font-size: 1.35rem; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all .2s cubic-bezier(.34,1.56,.64,1);
+    }
+    .tab-btn:hover { background: var(--surface-subtle); transform: translateY(-2px); }
+    .tab-btn.active {
+      background: var(--primary-grad); transform: translateY(-3px) scale(1.06);
+      box-shadow: var(--shadow-btn);
+    }
+    .badge-count {
+      position: absolute; top: 4px; right: 4px; min-width: 17px; height: 17px; padding: 0 4px;
+      border-radius: 999px; background: var(--rose); color: #fff; font-size: 0.64rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; border: 2px solid var(--surface-solid);
+    }
+
+    .tab-panel { display: none; animation: fadeIn .25s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Glass Cards & Grids */
+    .summary-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 18px; }
+    @media (min-width: 640px) { .summary-grid { grid-template-columns: repeat(3, 1fr); } }
+    .card {
+      background: var(--surface); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow-card);
+    }
+    .card-hero { background: linear-gradient(135deg, #0f172a 0%, #312e81 100%); color: #fff; border: none; }
+    .card-hero .card-label { color: #c7d2fe; }
+    .card-hero .progress-wrap { background: rgba(255,255,255,.16); }
+    .card-hero .progress-meta { color: #cbd5e1; }
+    .card-game-hero { background: linear-gradient(135deg, #4338ca 0%, #7c3aed 100%); color: #fff; border: none; margin-bottom: 18px; }
+    .card-fitness-hero { background: linear-gradient(135deg, #0f766e 0%, #059669 100%); color: #fff; border: none; margin-bottom: 18px; }
+
+    .card-header { display: flex; justify-content: space-between; align-items: center; }
+    .card-label { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .card-value { font-size: 1.55rem; font-weight: 800; margin-top: 8px; letter-spacing: -0.02em; }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%; font-size: 0.9rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .avatar-mark { background: var(--mark-bg); color: var(--mark-text); }
+    .avatar-francis { background: var(--francis-bg); color: var(--francis-text); }
+
+    .progress-wrap { margin-top: 12px; background: var(--surface-subtle); border-radius: 999px; height: 9px; overflow: hidden; }
+    .progress-bar { height: 100%; border-radius: 999px; transition: width 0.45s cubic-bezier(.4,0,.2,1); }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--text-muted); margin-top: 7px; font-weight: 500; }
+
+    .checklist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; margin-top: 12px; }
+    .chk-cell { padding: 8px 4px; border-radius: 12px; border: 1px solid var(--border-soft); text-align: center; font-size: 0.72rem; background: var(--surface-subtle); }
+    .chk-ok { color: var(--emerald-text); font-weight: 800; }
+
+    .perks-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .perk-chip { padding: 11px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); font-size: 0.78rem; color: var(--text-muted); font-weight: 600; backdrop-filter: blur(12px); }
+    .perk-chip.unlocked { background: var(--emerald-bg); border-color: rgba(16,185,129,.35); color: var(--emerald-text); font-weight: 700; }
+
+    .alert-banner {
+      display: none; padding: 14px 18px; border-radius: 16px; background: var(--rose-bg);
+      border: 1px solid rgba(239,68,68,.3); color: var(--rose-text); font-size: 0.88rem; font-weight: 700;
+      margin-bottom: 18px; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .alert-banner.show { display: flex; }
+
+    .consequence-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .btn-ghost {
+      background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.32);
+      padding: 8px 14px; border-radius: 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+      transition: all .16s ease;
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,.28); }
+    .btn-ghost:active { transform: scale(0.96); }
+    .settings-drawer { display: none; margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.2); }
+    .settings-drawer.open { display: block; }
+    .settings-drawer label { color: #f8fafc; }
+    .settings-drawer input { background: rgba(255,255,255,.95); color: #0f172a; border: none; }
+
+    /* Custom Inputs, Dropdowns & File Upload */
+    .main-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    @media (min-width: 860px) { .main-grid { grid-template-columns: 340px 1fr; align-items: start; } }
+    .section-title { margin: 0 0 14px 0; font-size: 1rem; font-weight: 800; letter-spacing: -0.01em; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-group { margin-bottom: 13px; text-align: left; }
+    label { display: block; font-size: 0.76rem; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    input, select {
+      width: 100%; padding: 11px 14px; border: 1.5px solid var(--border-soft);
+      border-radius: 13px; font-size: 0.92rem; font-weight: 500;
+      background: var(--surface-subtle); color: var(--text-main); outline: none;
+      transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    input:focus, select:focus {
+      border-color: var(--primary); background: var(--surface-solid);
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.14);
+    }
+    select {
+      appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 38px;
+      background-image: var(--chevron); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+    }
+    input[type="file"] { padding: 8px; font-size: 0.8rem; cursor: pointer; }
+    input[type="file"]::file-selector-button {
+      border: none; background: var(--primary-grad); color: #fff; font-weight: 700;
+      padding: 7px 12px; border-radius: 9px; margin-right: 10px; cursor: pointer; font-size: 0.76rem;
+    }
+
+    /* Tactile Custom Buttons */
+    .quick-amounts { display: flex; gap: 8px; margin-top: 8px; }
+    .chip {
+      flex: 1; padding: 8px; font-size: 0.78rem; font-weight: 700; border-radius: 11px;
+      border: 1px solid var(--border-soft); background: var(--surface-solid); color: var(--text-main);
+      cursor: pointer; transition: all .15s ease;
+    }
+    .chip:hover { border-color: var(--primary); color: var(--primary); }
+    .chip:active { transform: scale(0.95); }
+
+    .btn-primary {
+      width: 100%; padding: 13px 16px; background: var(--primary-grad); color: #fff; border: none;
+      border-radius: 14px; font-size: 0.92rem; font-weight: 700; cursor: pointer;
+      box-shadow: var(--shadow-btn); transition: all .16s ease;
+    }
+    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .btn-teal { background: var(--teal-grad); box-shadow: var(--shadow-teal); }
+
+    .btn-approve { padding: 7px 14px; border-radius: 10px; border: none; background: var(--teal-grad); color: #fff; font-weight: 700; cursor: pointer; }
+    .btn-reject { padding: 7px 14px; border-radius: 10px; border: none; background: var(--rose-grad); color: #fff; font-weight: 700; cursor: pointer; }
+    .flag-btn {
+      padding: 3px 8px; border-radius: 8px; border: 1px solid var(--border-soft); background: transparent;
+      color: var(--text-muted); font-size: 0.68rem; font-weight: 700; cursor: pointer; margin-left: 6px;
+      transition: all .15s ease;
+    }
+    .flag-btn:hover { color: var(--rose-text); border-color: var(--rose); background: var(--rose-bg); }
+
+    /* Tables & Lists */
+    .table-wrap { overflow-x: auto; }
+    .desktop-table { display: none; width: 100%; border-collapse: collapse; }
+    .mobile-list { display: flex; flex-direction: column; gap: 10px; }
+    @media (min-width: 860px) { .desktop-table { display: table; } .mobile-list { display: none; } }
+    .desktop-table th {
+      padding: 10px; text-align: left; font-size: 0.7rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border-soft);
+    }
+    .desktop-table th:last-child, .desktop-table td:last-child { text-align: right; }
+    .desktop-table td { padding: 12px 10px; font-size: 0.86rem; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
+
+    .amount-pill { display: inline-block; padding: 5px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+    .amt-pos { background: var(--emerald-bg); color: var(--emerald-text); }
+    .amt-neg { background: var(--rose-bg); color: var(--rose-text); }
+    .amt-neutral { background: var(--surface-subtle); color: var(--text-main); }
+    .amt-teal { background: var(--teal-bg); color: var(--teal-text); }
+    .ai-badge { display: inline-block; padding: 2px 6px; border-radius: 6px; font-size: 0.66rem; font-weight: 800; margin-left: 4px; }
+    .ai-verified { background: var(--emerald-bg); color: var(--emerald-text); }
+    .ai-flagged { background: var(--rose-bg); color: var(--rose-text); }
+    .ai-other { background: var(--surface-subtle); color: var(--text-muted); }
+    .proof-link { font-size: 0.74rem; color: var(--primary); text-decoration: none; font-weight: 700; margin-left: 6px; }
+    .cat-tag { display: inline-block; padding: 2px 7px; border-radius: 7px; font-size: 0.68rem; font-weight: 700; background: var(--surface-subtle); color: var(--text-muted); margin-left: 4px; }
+
+    .tx-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 12px 14px; border: 1px solid var(--border-soft); border-radius: 15px; background: var(--surface-subtle);
+    }
+    .tx-left { display: flex; align-items: center; gap: 10px; }
+    .tx-title { font-size: 0.88rem; font-weight: 700; }
+    .tx-meta { font-size: 0.74rem; color: var(--text-muted); margin-top: 2px; }
+    .empty-state { text-align: center; padding: 28px 16px; color: var(--text-muted); font-size: 0.88rem; }
+
+    /* Modal & Toast */
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55); backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 16px; z-index: 950; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { width: 100%; max-width: 380px; background: var(--surface-solid); border-radius: 22px; padding: 24px; border: 1px solid var(--border-soft); box-shadow: var(--shadow-card); }
+    .wheel-result { margin-top: 6px; font-size: 1rem; font-weight: 800; color: var(--primary); min-height: 24px; }
+
+    .toast {
+      position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: #0f172a; color: #fff; padding: 11px 18px; border-radius: 999px; font-size: 0.84rem;
+      font-weight: 600; opacity: 0; transition: all 0.25s ease; z-index: 999; display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 12px 28px -8px rgba(0,0,0,.4);
+    }
+    @media (min-width: 860px) { .toast { bottom: 26px; } }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    .toast.error { background: var(--rose); }
+    .undo-btn { background: #fff; color: #0f172a; border: none; padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; cursor: pointer; }
+    #confettiCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 1000; }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- ==================== LOGIN / REGISTER ==================== -->
+  <div id="authScreen" class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-logo">✈️</div>
+      <h1>Mark & Francis</h1>
+      <p style="color:var(--text-muted); font-size:0.86rem; margin-top:4px;">Select your account to sign in.</p>
+      <div class="user-pick">
+        <button type="button" class="user-btn selected" id="pickMark" onclick="selectUser('Mark')">Mark</button>
+        <button type="button" class="user-btn" id="pickFrancis" onclick="selectUser('Francis')">Francis</button>
+      </div>
+      <form id="authForm">
+        <div class="form-group">
+          <label for="pinInput" id="pinLabel">Enter your PIN</label>
+          <input type="password" inputmode="numeric" maxlength="6" id="pinInput" class="pin-input" placeholder="••••" required>
+        </div>
+        <div class="form-group" id="confirmPinGroup" style="display:none;">
+          <label for="confirmPinInput">Confirm your PIN</label>
+          <input type="password" inputmode="numeric" maxlength="6" id="confirmPinInput" class="pin-input" placeholder="••••">
+        </div>
+        <button type="submit" class="btn-primary" id="authSubmitBtn">Sign In</button>
+        <div class="auth-hint" id="authHint"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP ==================== -->
+  <div id="mainApp" class="container" style="display:none;">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon">✈️</div>
+        <div>
+          <h1>Mark & Francis</h1>
+          <p id="countdownText">December Vacation Tracker</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="pill-btn" onclick="toggleWrapped()" title="Monthly Wrapped">✨</button>
+        <button class="pill-btn" onclick="editAvatar()" title="Change Avatar">😎</button>
+        <button class="pill-btn" onclick="toggleDark()" title="Dark Mode">🌙</button>
+        <button class="pill-btn" onclick="document.getElementById('pinModal').classList.add('open')" title="Change PIN">🔑</button>
+        <span class="pill-btn" id="activeUserBadge">Signed in</span>
+        <button class="pill-btn logout-btn" onclick="logout()">Out</button>
+      </div>
+    </header>
+
+    <!-- EMOJI NAVIGATION DOCK -->
+    <nav class="tab-bar" aria-label="App Navigation">
+      <button class="tab-btn active" onclick="switchTab('fund', this)" title="Vacation Fund">✈️</button>
+      <button class="tab-btn" onclick="switchTab('game', this)" title="Expense Game">💸</button>
+      <button class="tab-btn" onclick="switchTab('fitness', this)" title="Fitness Tracker">🏃</button>
+      <button class="tab-btn" onclick="switchTab('consequences', this)" title="Unified Consequences">🎲</button>
+      <button class="tab-btn" onclick="switchTab('trip', this)" title="Trip & IOU">🗺️</button>
+      <button class="tab-btn" onclick="switchTab('approvals', this)" title="Approvals">✅<span id="approvalBadge" class="badge-count" style="display:none;">0</span></button>
+    </nav>
+
+    <!-- TAB 1: VACATION FUND -->
+    <div id="tab-fund" class="tab-panel active">
+      <div class="summary-grid" id="summaryGrid"></div>
+      <div class="perks-bar" id="perksBar"></div>
+
+      <div class="card" style="margin-bottom:18px;">
+        <div class="consequence-row">
+          <div>
+            <div class="card-label">Monthly Savings & Payout Checklist</div>
+            <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">₱500 × 2 payouts each per month</div>
+          </div>
+          <button class="pill-btn" onclick="proposeFundGoal()">🎯 Propose Goal</button>
+        </div>
+        <div style="height:190px; margin:14px 0;"><canvas id="savingsChart"></canvas></div>
+        <div class="checklist-grid" id="payoutChecklist"></div>
+      </div>
+
+      <div class="main-grid">
+        <div class="card">
+          <h2 class="section-title">Log Your Savings</h2>
+          <form id="txForm">
+            <div class="form-group"><label>Type</label><select id="type" required><option value="Deposit">Deposit (+)</option><option value="Withdrawal">Withdrawal (-)</option></select></div>
+            <div class="form-group"><label>Amount (₱)</label><input type="number" id="amount" step="0.01" min="0.01" value="500" required>
+              <div class="quick-amounts">
+                <button type="button" class="chip" onclick="document.getElementById('amount').value=500">₱500</button>
+                <button type="button" class="chip" onclick="document.getElementById('amount').value=1000">₱1,000</button>
+                <button type="button" class="chip" onclick="document.getElementById('amount').value=1500">₱1,500</button>
+              </div>
+            </div>
+            <div class="form-group"><label>Note / Payout</label><input type="text" id="note" placeholder="e.g., 15th Payout"></div>
+            <button type="submit" class="btn-primary" id="submitBtn">Save Transaction</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2 class="section-title">Fund History</h2>
+          <div class="table-wrap"><table class="desktop-table"><thead><tr><th>Date</th><th>Member</th><th>Note</th><th>Amount</th></tr></thead><tbody id="txTableBody"></tbody></table></div>
+          <div class="mobile-list" id="txMobileList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: EXPENSE GAME -->
+    <div id="tab-game" class="tab-panel">
+      <div class="alert-banner" id="consequenceBanner">
+        <span id="consequenceAlertText"></span>
+        <button class="btn-primary" style="width:auto; padding:8px 16px;" onclick="toggleSettings('settingsDrawer', true)">New Round</button>
+      </div>
+
+      <div class="card card-game-hero">
+        <div class="consequence-row">
+          <div>
+            <div class="card-label" style="color:#e0e7ff;" id="roundLabel">Round 1</div>
+            <div style="font-size:1.22rem; font-weight:800; margin-top:4px;" id="consequenceDisplay">Loading...</div>
+            <div style="font-size:0.84rem; color:#e0e7ff; margin-top:4px;" id="thresholdDisplay"></div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <span class="btn-ghost" id="winLossBadge">M 0 – 0 F</span>
+            <button class="btn-ghost" onclick="toggleSettings('settingsDrawer')">⚙️ Rules</button>
+          </div>
+        </div>
+        <div class="settings-drawer" id="settingsDrawer">
+          <div class="form-row">
+            <div class="form-group"><label>Gap Threshold (₱)</label><input type="number" id="settingThreshold" min="1" step="1" value="500"></div>
+            <div class="form-group"><label>Agreed Consequence</label><input type="text" id="settingConsequence"></div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-ghost" onclick="proposeGameRule()">Request Rule Change</button>
+            <button type="button" class="btn-ghost" style="background:rgba(239,68,68,.9); border-color:transparent;" onclick="proposeNewRound()">Request New Round</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-grid" id="expenseSummaryGrid"></div>
+
+      <div class="main-grid" style="margin-bottom:18px;">
+        <div class="card">
+          <div class="card-label">Unified Consequence Wheel</div>
+          <div class="wheel-result" id="wheelResult">Spins from your unified dare pool</div>
+          <button type="button" class="btn-primary" style="margin-top:12px;" onclick="spinConsequence('Expense')">🎲 Spin Dare</button>
+        </div>
+        <div class="card">
+          <div class="card-label">Spending by Category</div>
+          <div style="height:150px; margin-top:8px;"><canvas id="categoryChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="main-grid" style="margin-bottom:18px;">
+        <div class="card">
+          <h2 class="section-title">Log Expense</h2>
+          <form id="expForm">
+            <div class="form-row">
+              <div class="form-group"><label>Amount (₱)</label><input type="number" id="expAmount" step="0.01" min="0.01" placeholder="150" required></div>
+              <div class="form-group"><label>Category</label>
+                <select id="expCategory"><option>Food</option><option>Coffee</option><option>Transport</option><option>Shopping</option><option>Other</option></select>
+              </div>
+            </div>
+            <div class="form-group"><label>What did you buy?</label><input type="text" id="expNote" placeholder="e.g., Iced latte"></div>
+            <div class="form-group"><label>Receipt Photo (AI)</label><input type="file" id="expProof" accept="image/*"></div>
+            <button type="submit" class="btn-primary" id="expSubmitBtn">Add Expense</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2 class="section-title">This Round's Expenses</h2>
+          <div class="table-wrap"><table class="desktop-table"><thead><tr><th>Date</th><th>Member</th><th>Item & Proof</th><th>Amount</th></tr></thead><tbody id="expTableBody"></tbody></table></div>
+          <div class="mobile-list" id="expMobileList"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Past Rounds Archive</h2>
+        <div class="table-wrap"><table class="desktop-table" style="display:table;"><thead><tr><th>Round</th><th>Winner</th><th>Loser</th><th>Gap</th><th>Consequence</th><th>Ended</th></tr></thead><tbody id="historyTableBody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: FITNESS -->
+    <div id="tab-fitness" class="tab-panel">
+      <div class="alert-banner" id="fitnessAlertBanner">
+        <span id="fitnessAlertText"></span>
+      </div>
+
+      <div class="card card-fitness-hero">
+        <div class="consequence-row">
+          <div>
+            <div class="card-label" style="color:#ccfbf1;" id="fitnessWeekLabel">This Week</div>
+            <div style="font-size:1.22rem; font-weight:800; margin-top:4px;" id="fitnessGoalDisplay"></div>
+            <div style="font-size:0.82rem; color:#ccfbf1; margin-top:4px;" id="fitnessConsequenceDisplay"></div>
+          </div>
+          <button class="btn-ghost" onclick="toggleSettings('fitnessDrawer')">⚙️ Goal / Stakes</button>
+        </div>
+        <div class="settings-drawer" id="fitnessDrawer">
+          <div class="form-row">
+            <div class="form-group"><label>Weekly Target (km each)</label><input type="number" id="settingWeeklyKm" min="0.5" step="0.5" value="10"></div>
+            <div class="form-group"><label>Missed-Goal Consequence</label><input type="text" id="settingFitConsequence"></div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-ghost" onclick="proposeFitnessGoal()">Request Goal Change</button>
+            <button type="button" class="btn-ghost" onclick="proposeFitnessConsequence()">Request Consequence Change</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-grid" id="fitnessSummaryGrid"></div>
+
+      <div class="card" style="margin-bottom:18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <div class="card-label">Unified Consequence Wheel</div>
+          <div class="wheel-result" id="fitWheelResult">Spins from your unified dare pool</div>
+        </div>
+        <button type="button" class="btn-primary btn-teal" style="width:auto; padding:11px 22px;" onclick="spinConsequence('Fitness')">🎲 Spin Dare</button>
+      </div>
+
+      <div class="main-grid">
+        <div class="card">
+          <h2 class="section-title">Log Your Run</h2>
+          <form id="runForm">
+            <div class="form-group"><label>Distance (km)</label><input type="number" id="runKm" step="0.1" min="0.1" placeholder="5.0" required>
+              <div class="quick-amounts">
+                <button type="button" class="chip" onclick="document.getElementById('runKm').value=3">3 km</button>
+                <button type="button" class="chip" onclick="document.getElementById('runKm').value=5">5 km</button>
+                <button type="button" class="chip" onclick="document.getElementById('runKm').value=10">10 km</button>
+              </div>
+            </div>
+            <div class="form-group"><label>Route / Note</label><input type="text" id="runNote" placeholder="e.g., Morning jog"></div>
+            <div class="form-group"><label>Strava Screenshot (AI)</label><input type="file" id="runProof" accept="image/*"></div>
+            <button type="submit" class="btn-primary btn-teal" id="runSubmitBtn">Log Run</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2 class="section-title">This Week's Runs</h2>
+          <div class="table-wrap"><table class="desktop-table"><thead><tr><th>Date</th><th>Member</th><th>Note & Proof</th><th>Distance</th></tr></thead><tbody id="runTableBody"></tbody></table></div>
+          <div class="mobile-list" id="runMobileList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: UNIFIED CONSEQUENCES POOL -->
+    <div id="tab-consequences" class="tab-panel">
+      <div class="main-grid">
+        <div class="card">
+          <h2 class="section-title">Add to Shared Pool</h2>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-top:-6px;">Both Expense Game & Fitness spin wheels pull from this unified pool. No approval needed.</p>
+          <form id="conForm">
+            <div class="form-group"><label>Tag (optional)</label>
+              <select id="conGame"><option value="Expense">Shared / Expense</option><option value="Fitness">Shared / Fitness</option></select>
+            </div>
+            <div class="form-group"><label>Consequence / Dare</label>
+              <input type="text" id="conText" placeholder="e.g., 50 jumping jacks / Treat coffee" required>
+            </div>
+            <button type="submit" class="btn-primary">Add to Shared Pool</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2 class="section-title">Shared Consequences Pool</h2>
+          <div id="consequencesList" class="mobile-list" style="display:flex;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: TRIP & IOU -->
+    <div id="tab-trip" class="tab-panel">
+      <div class="summary-grid" id="tripSummaryGrid"></div>
+      <div class="main-grid">
+        <div class="card">
+          <h2 class="section-title">Add Itinerary / Booking</h2>
+          <form id="itinForm">
+            <div class="form-group"><label>Date</label><input type="text" id="itinDate" placeholder="e.g., Dec 12"></div>
+            <div class="form-group"><label>Booking / Activity</label><input type="text" id="itinItem" placeholder="e.g., Flights, Hotel" required></div>
+            <div class="form-group"><label>Cost (₱)</label><input type="number" id="itinCost" step="0.01" min="0" value="0" required></div>
+            <button type="submit" class="btn-primary">Add to Trip Plan</button>
+          </form>
+          <div id="itinList" class="mobile-list" style="margin-top:14px;"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">IOU / Split-Bill (50/50)</h2>
+          <div id="iouBalanceCard" style="padding:12px 14px; border-radius:12px; background:var(--surface-subtle); font-weight:800; margin-bottom:12px;">All settled!</div>
+          <form id="iouForm">
+            <div class="form-row">
+              <div class="form-group"><label>Bill Total (₱)</label><input type="number" id="iouAmount" step="0.01" min="0.01" placeholder="400" required></div>
+              <div class="form-group"><label>Note</label><input type="text" id="iouNote" placeholder="e.g., Grab / Dinner"></div>
+            </div>
+            <button type="submit" class="btn-primary btn-teal">Log Shared Bill You Paid</button>
+          </form>
+          <div id="iouList" class="mobile-list" style="margin-top:14px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 6: MUTUAL APPROVALS -->
+    <div id="tab-approvals" class="tab-panel">
+      <div class="card">
+        <h2 class="section-title">Pending Mutual Approvals</h2>
+        <div id="approvalsList" class="mobile-list" style="display:flex;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wrapped Modal -->
+  <div class="modal-backdrop" id="wrappedModal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-card">
+      <h2 class="section-title">✨ Mark & Francis Wrapped</h2>
+      <div id="wrappedContent" style="display:flex; flex-direction:column; gap:10px; font-size:0.9rem;"></div>
+      <button class="btn-primary" style="margin-top:16px;" onclick="document.getElementById('wrappedModal').classList.remove('open')">Close</button>
+    </div>
+  </div>
+
+  <!-- Change PIN Modal -->
+  <div class="modal-backdrop" id="pinModal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-card">
+      <h2 class="section-title">Change My PIN</h2>
+      <form id="changePinForm">
+        <div class="form-group"><label>Current PIN</label><input type="password" inputmode="numeric" maxlength="6" id="oldPin" class="pin-input" required></div>
+        <div class="form-group"><label>New 4–6 Digit PIN</label><input type="password" inputmode="numeric" maxlength="6" id="newPin" class="pin-input" required></div>
+        <button type="submit" class="btn-primary">Update PIN</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyOFMc-ALmxQUnR7YmUX_odNeawUQ4TPFWxXNArfOOO6D7VNAApGjkA5ILwmHsGgMYm/exec';
+
+    async function callApi(action, ...args) {
+      const res = await fetch(API_URL, {
+        redirect: 'follow',
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, args })
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || 'Server error');
+      return json.data;
+    }
+
+    const formatPHP = (num) => '₱' + Number(num).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const formatKm = (num) => Number(num).toFixed(1) + ' km';
+    const getAvatarClass = (n) => n === 'Mark' ? 'avatar-mark' : 'avatar-francis';
+    const getAvatarText = (n) => (latestData?.avatars?.[n]) || (n ? n.charAt(0).toUpperCase() : '?');
+
+    let authStatus = { registered: { Mark: false, Francis: false } };
+    let selectedUser = 'Mark', currentUser = null, currentToken = null, latestData = null;
+    let savingsChartObj = null, categoryChartObj = null, toastTimer = null;
+
+    if (localStorage.getItem('mf_dark') === '1') document.body.classList.add('dark');
+    function toggleDark() { document.body.classList.toggle('dark'); localStorage.setItem('mf_dark', document.body.classList.contains('dark') ? '1' : '0'); }
+
+    function showToast(msg, isError = false, undoInfo = null) {
+      const t = document.getElementById('toast');
+      clearTimeout(toastTimer);
+      t.innerHTML = `<span>${msg}</span>` + (undoInfo ? `<button class="undo-btn" id="toastUndoBtn">Undo</button>` : '');
+      t.className = 'toast show' + (isError ? ' error' : '');
+      if (undoInfo) {
+        document.getElementById('toastUndoBtn').onclick = () => {
+          t.className = 'toast';
+          callApi('undoLastRow', currentToken, undoInfo.sheetName, undoInfo.rowIndex)
+            .then(all => { applyAll(all); showToast('Undone!'); })
+            .catch(err => showToast(err.message, true));
+        };
+      }
+      toastTimer = setTimeout(() => t.className = 'toast', undoInfo ? 5000 : 3000);
+    }
+
+    function editAvatar() {
+      const emoji = prompt('Enter an emoji or initial for your avatar (e.g., 😎, 🏃, 🔥):', getAvatarText(currentUser));
+      if (!emoji) return;
+      callApi('updateAvatar', currentToken, emoji)
+        .then(res => { latestData.avatars = res.avatars; applyAll(latestData); showToast('Avatar updated!'); })
+        .catch(err => showToast(err.message, true));
+    }
+
+    function spinConsequence(game) {
+      const expList = latestData?.consequences?.expense || [];
+      const fitList = latestData?.consequences?.fitness || [];
+      const unified = [...expList, ...fitList];
+      const list = unified.length ? unified : ['Buy coffee for the winner', '30 squats on video', 'Treat dinner'];
+      const out = document.getElementById(game === 'Fitness' ? 'fitWheelResult' : 'wheelResult');
+      let ticks = 0;
+      const timer = setInterval(() => {
+        out.textContent = list[Math.floor(Math.random() * list.length)];
+        if (++ticks > 12) {
+          clearInterval(timer);
+          const pick = list[Math.floor(Math.random() * list.length)];
+          out.textContent = '🎉 ' + pick;
+          document.getElementById(game === 'Fitness' ? 'settingFitConsequence' : 'settingConsequence').value = pick;
+          fireConfetti();
+        }
+      }, 70);
+    }
+
+    function fireConfetti() {
+      const canvas = document.getElementById('confettiCanvas'), ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+      const pieces = Array.from({ length: 50 }, () => ({ x: Math.random() * canvas.width, y: -10, r: Math.random() * 6 + 3, d: Math.random() * 4 + 2, c: ['#4f46e5','#10b981','#f59e0b','#ef4444','#06b6d4'][Math.floor(Math.random() * 5)] }));
+      let f = 0;
+      const draw = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => { ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.r, p.r * 1.4); p.y += p.d; p.x += Math.sin(p.y * 0.05); });
+        if (++f < 75) requestAnimationFrame(draw); else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      };
+      draw();
+    }
+
+    function compressImage(file) {
+      return new Promise(resolve => {
+        if (!file) return resolve(null);
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, 1000 / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width * scale; canvas.height = img.height * scale;
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve({ mimeType: 'image/jpeg', data: canvas.toDataURL('image/jpeg', 0.72).split(',')[1] });
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderAIBadge(status, note) {
+      if (!status || status === 'NO_PROOF' || status === 'SKIPPED') return '';
+      const cls = status === 'VERIFIED' ? 'ai-verified' : (status === 'FLAGGED' ? 'ai-flagged' : 'ai-other');
+      return `<span class="ai-badge ${cls}" title="${note || ''}">${status === 'VERIFIED' ? '✓ AI' : (status === 'FLAGGED' ? '⚠ AI' : status)}</span>`;
+    }
+
+    function toggleWrapped() {
+      if (!latestData?.wrapped) return;
+      const w = latestData.wrapped;
+      document.getElementById('wrappedContent').innerHTML = `
+        <div class="tx-item"><span>🏆 Best Savings Month</span><strong>${w.bestMonth}</strong></div>
+        <div class="tx-item"><span>💸 Current Top Spender</span><strong>${w.biggestSpender}</strong></div>
+        <div class="tx-item"><span>🔥 Top Running Streak</span><strong>${w.topRunner}</strong></div>
+        <div class="tx-item"><span>🎲 Rounds Completed</span><strong>${w.roundsPlayed}</strong></div>`;
+      document.getElementById('wrappedModal').classList.add('open');
+    }
+
+    function selectUser(name) {
+      selectedUser = name;
+      document.getElementById('pickMark').classList.toggle('selected', name === 'Mark');
+      document.getElementById('pickFrancis').classList.toggle('selected', name === 'Francis');
+      updateAuthUI();
+    }
+
+    function updateAuthUI() {
+      const isReg = !!authStatus.registered[selectedUser];
+      document.getElementById('pinLabel').textContent = isReg ? `Enter ${selectedUser}'s PIN` : `Create a 4–6 digit PIN for ${selectedUser}`;
+      document.getElementById('confirmPinGroup').style.display = isReg ? 'none' : 'block';
+      document.getElementById('authSubmitBtn').textContent = isReg ? 'Sign In' : 'Create Account & Sign In';
+      document.getElementById('authHint').textContent = isReg ? 'Signed in actions are stamped with your name.' : 'Choose a 4–6 digit PIN you will remember.';
+    }
+
+    (function updateCountdown() {
+      const now = new Date(); let dec = new Date(now.getFullYear(), 11, 1);
+      if (now > dec) dec = new Date(now.getFullYear() + 1, 11, 1);
+      const days = Math.ceil((dec - now) / 86400000);
+      document.getElementById('countdownText').textContent = days <= 0 ? 'December trip month is here!' : `${days} day${days === 1 ? '' : 's'} to December trip`;
+    })();
+
+    callApi('getAuthStatus')
+      .then(status => {
+        authStatus = status; updateAuthUI();
+        const savedToken = localStorage.getItem('mf_session_token');
+        if (savedToken) {
+          callApi('validateToken', savedToken)
+            .then(res => enterApp(res.username, savedToken))
+            .catch(() => localStorage.removeItem('mf_session_token'));
+        }
+      })
+      .catch(err => showToast(err.message, true));
+
+    document.getElementById('authForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const pin = document.getElementById('pinInput').value.trim(), isReg = !!authStatus.registered[selectedUser], btn = document.getElementById('authSubmitBtn');
+      btn.disabled = true;
+      if (!isReg) {
+        if (pin !== document.getElementById('confirmPinInput').value.trim()) { showToast('PINs do not match.', true); btn.disabled = false; return; }
+        callApi('registerAccount', selectedUser, pin)
+          .then(res => { authStatus.registered[selectedUser] = true; enterApp(res.username, res.token); btn.disabled = false; })
+          .catch(err => { showToast(err.message, true); btn.disabled = false; });
+      } else {
+        callApi('loginAccount', selectedUser, pin)
+          .then(res => { enterApp(res.username, res.token); btn.disabled = false; })
+          .catch(err => { showToast(err.message, true); btn.disabled = false; });
+      }
+    });
+
+    function enterApp(user, token) {
+      currentUser = user; currentToken = token;
+      localStorage.setItem('mf_session_token', token);
+      document.getElementById('authScreen').style.display = 'none';
+      document.getElementById('mainApp').style.display = 'block';
+      document.getElementById('activeUserBadge').textContent = user;
+      document.getElementById('pinInput').value = ''; document.getElementById('confirmPinInput').value = '';
+      refreshAll();
+    }
+
+    function logout() {
+      const tok = currentToken; currentUser = null; currentToken = null;
+      localStorage.removeItem('mf_session_token');
+      if (tok) callApi('logoutSession', tok).catch(() => {});
+      document.getElementById('mainApp').style.display = 'none';
+      document.getElementById('authScreen').style.display = 'flex';
+      updateAuthUI();
+    }
+
+    document.getElementById('changePinForm').addEventListener('submit', e => {
+      e.preventDefault();
+      callApi('changeMyPin', currentToken, document.getElementById('oldPin').value, document.getElementById('newPin').value)
+        .then(() => { document.getElementById('oldPin').value = ''; document.getElementById('newPin').value = ''; document.getElementById('pinModal').classList.remove('open'); showToast('PIN updated!'); })
+        .catch(err => showToast(err.message, true));
+    });
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      btn.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleSettings(id, forceOpen) {
+      const el = document.getElementById(id);
+      if (forceOpen === true) el.classList.add('open'); else el.classList.toggle('open');
+    }
+
+    function requestVoid(sheetName, rowIndex, label) {
+      callApi('createApprovalRequest', currentToken, 'VOID_ROW', `Void/delete: ${label}`, { sheetName, rowIndex })
+        .then(res => { renderApprovals(res.approvals); showToast('Void request sent!'); })
+        .catch(err => showToast(err.message, true));
+    }
+
+    function applyAll(all) {
+      latestData = all;
+      renderFund(all.fund);
+      renderGame(all.game, all.fitness.shields);
+      renderFitness(all.fitness);
+      renderConsequences(all.consequences);
+      renderTrip(all.fund, all.itinerary, all.ious);
+      renderApprovals(all.approvals);
+    }
+
+    function refreshAll() {
+      callApi('getAllData', currentToken)
+        .then(applyAll)
+        .catch(err => { showToast(err.message, true); logout(); });
+    }
+
+    /* ==================== RENDERERS ==================== */
+    function renderFund(data) {
+      const pct = Math.min(100, Math.round((data.totalBalance / data.goal) * 100)), perGoal = data.goal / 2;
+      let html = `<div class="card card-hero"><div class="card-label">Total Combined Fund</div><div class="card-value">${formatPHP(data.totalBalance)}</div><div class="progress-wrap"><div class="progress-bar" style="width:${pct}%; background:#34d399;"></div></div><div class="progress-meta"><span>${pct}% of ${formatPHP(data.goal)}</span><span>${pct >= 100 ? 'Goal hit!' : formatPHP(data.goal - data.totalBalance) + ' left'}</span></div></div>`;
+      ['Mark', 'Francis'].forEach(p => {
+        const b = data.balances[p] || 0, pPct = Math.min(100, Math.round((b / perGoal) * 100));
+        html += `<div class="card"><div class="card-header"><span class="card-label">${p}'s Share</span><span class="avatar ${getAvatarClass(p)}">${getAvatarText(p)}</span></div><div class="card-value">${formatPHP(b)}</div><div class="progress-wrap"><div class="progress-bar" style="width:${pPct}%; background:${p === 'Mark' ? '#4f46e5' : '#f59e0b'};"></div></div><div class="progress-meta"><span>${pPct}% of ${formatPHP(perGoal)}</span><span>${pPct >= 100 ? 'Goal hit!' : formatPHP(perGoal - b) + ' left'}</span></div></div>`;
+      });
+      document.getElementById('summaryGrid').innerHTML = html;
+
+      const perks = [{ amt: 5000, label: '🍜 Airport Food' }, { amt: 12000, label: '🎫 Flights Covered' }, { amt: 18000, label: '🏨 Hotel Unlocked' }, { amt: data.goal, label: '🌴 Full Trip Paid!' }];
+      document.getElementById('perksBar').innerHTML = perks.map(pk => `<div class="perk-chip ${data.totalBalance >= pk.amt ? 'unlocked' : ''}">${pk.label} • ${formatPHP(pk.amt)}</div>`).join('');
+
+      document.getElementById('payoutChecklist').innerHTML = (data.checklist || []).map(c =>
+        `<div class="chk-cell"><strong>${c.month}</strong><div class="${c.markPaid >= 500 ? 'chk-ok' : ''}">M:${c.markPaid >= 1000 ? '✓✓' : (c.markPaid >= 500 ? '✓' : '·')}</div><div class="${c.francisPaid >= 500 ? 'chk-ok' : ''}">F:${c.francisPaid >= 1000 ? '✓✓' : (c.francisPaid >= 500 ? '✓' : '·')}</div></div>`
+      ).join('');
+
+      if (window.Chart) {
+        const ctx = document.getElementById('savingsChart').getContext('2d');
+        if (savingsChartObj) savingsChartObj.destroy();
+        savingsChartObj = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: (data.checklist || []).map(c => c.month),
+            datasets: [
+              { label: 'Mark', data: (data.checklist || []).map(c => c.markPaid), backgroundColor: '#6366f1', borderRadius: 6 },
+              { label: 'Francis', data: (data.checklist || []).map(c => c.francisPaid), backgroundColor: '#f59e0b', borderRadius: 6 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
+        });
+      }
+
+      const tb = document.getElementById('txTableBody'), ml = document.getElementById('txMobileList');
+      tb.innerHTML = ''; ml.innerHTML = '';
+      if (!data.transactions.length) { ml.innerHTML = '<div class="empty-state">No transactions yet.</div>'; return; }
+      data.transactions.forEach(tx => {
+        const isNeg = tx.type === 'Withdrawal', cls = isNeg ? 'amt-neg' : 'amt-pos', s = isNeg ? '-' : '+';
+        const flag = `<button class="flag-btn" onclick="requestVoid('Transactions',${tx.rowIndex},'${tx.person} ${s}₱${tx.amount}')">Flag</button>`;
+        tb.innerHTML += `<tr><td>${tx.date}</td><td>${tx.person}</td><td>${tx.note || tx.type} ${flag}</td><td><span class="amount-pill ${cls}">${s}${formatPHP(tx.amount)}</span></td></tr>`;
+        ml.innerHTML += `<div class="tx-item"><div class="tx-left"><span class="avatar ${getAvatarClass(tx.person)}">${getAvatarText(tx.person)}</span><div><div class="tx-title">${tx.person} ${flag}</div><div class="tx-meta">${tx.note || tx.type} • ${tx.date}</div></div></div><span class="amount-pill ${cls}">${s}${formatPHP(tx.amount)}</span></div>`;
+      });
+    }
+
+    function renderGame(data, shields) {
+      const s = data.settings;
+      document.getElementById('roundLabel').textContent = `Round ${s.round} • Active Stakes`;
+      document.getElementById('consequenceDisplay').textContent = s.consequence;
+      document.getElementById('thresholdDisplay').textContent = `Triggers at ${formatPHP(s.threshold)} difference`;
+      document.getElementById('settingThreshold').value = s.threshold;
+      document.getElementById('settingConsequence').value = s.consequence;
+      document.getElementById('winLossBadge').textContent = `M ${data.wins?.Mark || 0} – ${data.wins?.Francis || 0} F`;
+
+      const m = data.totals.Mark || 0, o = data.totals.Francis || 0, diff = Math.abs(m - o);
+      const spender = m === o ? null : (m > o ? 'Mark' : 'Francis');
+      const pct = Math.min(100, Math.round((diff / s.threshold) * 100)), hit = diff >= s.threshold;
+      document.getElementById('consequenceBanner').classList.toggle('show', hit && !!spender);
+      if (hit && spender) document.getElementById('consequenceAlertText').textContent = `${spender} spent ${formatPHP(diff)} more! Consequence: ${s.consequence}`;
+
+      document.getElementById('expenseSummaryGrid').innerHTML = `
+        <div class="card"><div class="card-label">Spending Gap</div><div class="card-value">${formatPHP(diff)}</div><div class="progress-wrap"><div class="progress-bar" style="width:${pct}%; background:${hit ? '#ef4444' : '#10b981'};"></div></div><div class="progress-meta"><span>${spender ? spender + ': ' + (hit ? 'OWES!' : 'Ahead') : 'Tied!'}</span><span>Limit: ${formatPHP(s.threshold)}</span></div></div>
+        <div class="card"><div class="card-header"><span class="card-label">Mark ${shields?.Mark ? '🛡️' : ''}</span><span class="avatar avatar-mark">${getAvatarText('Mark')}</span></div><div class="card-value">${formatPHP(m)}</div></div>
+        <div class="card"><div class="card-header"><span class="card-label">Francis ${shields?.Francis ? '🛡️' : ''}</span><span class="avatar avatar-francis">${getAvatarText('Francis')}</span></div><div class="card-value">${formatPHP(o)}</div></div>`;
+
+      if (window.Chart) {
+        const cats = Object.keys(data.categories || {}), vals = Object.values(data.categories || {});
+        const ctx = document.getElementById('categoryChart').getContext('2d');
+        if (categoryChartObj) categoryChartObj.destroy();
+        categoryChartObj = new Chart(ctx, {
+          type: 'doughnut',
+          data: { labels: cats.length ? cats : ['No expenses'], datasets: [{ data: vals.length ? vals : [1], backgroundColor: ['#6366f1','#f59e0b','#10b981','#ef4444','#64748b'], borderWidth: 0 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+        });
+      }
+
+      const tb = document.getElementById('expTableBody'), ml = document.getElementById('expMobileList');
+      tb.innerHTML = ''; ml.innerHTML = '';
+      if (!data.expenses.length) { ml.innerHTML = '<div class="empty-state">No expenses yet.</div>'; }
+      else {
+        data.expenses.forEach(ex => {
+          const badge = renderAIBadge(ex.aiStatus, ex.aiNote);
+          const link = ex.proofUrl ? `<a class="proof-link" href="${ex.proofUrl}" target="_blank">Receipt</a>` : '';
+          const flag = `<button class="flag-btn" onclick="requestVoid('Expenses',${ex.rowIndex},'${ex.person} ₱${ex.amount}')">Flag</button>`;
+          const cat = `<span class="cat-tag">${ex.category || 'Other'}</span>`;
+          tb.innerHTML += `<tr><td>${ex.date}</td><td>${ex.person}</td><td>${ex.note || 'Expense'} ${cat}${badge}${link}${flag}</td><td><span class="amount-pill amt-neutral">${formatPHP(ex.amount)}</span></td></tr>`;
+          ml.innerHTML += `<div class="tx-item"><div class="tx-left"><span class="avatar ${getAvatarClass(ex.person)}">${getAvatarText(ex.person)}</span><div><div class="tx-title">${ex.note || 'Expense'} ${cat}${badge}</div><div class="tx-meta">${ex.person} • ${ex.date}${link}${flag}</div></div></div><span class="amount-pill amt-neutral">${formatPHP(ex.amount)}</span></div>`;
+        });
+      }
+
+      document.getElementById('historyTableBody').innerHTML = (data.history || []).length
+        ? data.history.map(h => `<tr><td>#${h.round}</td><td>${h.winner}</td><td>${h.loser}</td><td>${formatPHP(h.gap)}</td><td>${h.consequence}</td><td>${h.endedAt}</td></tr>`).join('')
+        : '<tr><td colspan="6" class="empty-state">No completed rounds yet.</td></tr>';
+    }
+
+    function renderFitness(data) {
+      document.getElementById('fitnessWeekLabel').textContent = `This Week (${data.week.label})`;
+      document.getElementById('fitnessGoalDisplay').textContent = `Target: ${formatKm(data.goal)} each`;
+      document.getElementById('fitnessConsequenceDisplay').textContent = `Missed-goal consequence: ${data.consequence}`;
+      document.getElementById('settingWeeklyKm').value = data.goal;
+      document.getElementById('settingFitConsequence').value = data.consequence;
+
+      document.getElementById('fitnessAlertBanner').classList.toggle('show', !!data.owedBy);
+      if (data.owedBy) document.getElementById('fitnessAlertText').textContent = `${data.owedBy} missed last week's (${data.owedWeek}) goal! Consequence: ${data.consequence}`;
+
+      const m = data.totals.Mark || 0, o = data.totals.Francis || 0, total = m + o, cGoal = data.goal * 2;
+      let html = `<div class="card"><div class="card-label">Combined Distance</div><div class="card-value">${formatKm(total)}</div><div class="progress-wrap"><div class="progress-bar" style="width:${Math.min(100, Math.round((total / cGoal) * 100))}%; background:#0d9488;"></div></div><div class="progress-meta"><span>of ${formatKm(cGoal)}</span></div></div>`;
+      ['Mark', 'Francis'].forEach(p => {
+        const km = data.totals[p] || 0, pct = Math.min(100, Math.round((km / data.goal) * 100));
+        const st = data.streaks?.[p] || 0, sh = data.shields?.[p] ? '🛡️' : '';
+        html += `<div class="card"><div class="card-header"><span class="card-label">${p} ${st > 0 ? '🔥' + st + 'w' : ''} ${sh}</span><span class="avatar ${getAvatarClass(p)}">${getAvatarText(p)}</span></div><div class="card-value">${formatKm(km)}</div><div class="progress-wrap"><div class="progress-bar" style="width:${pct}%; background:${km >= data.goal ? '#10b981' : '#6366f1'};"></div></div><div class="progress-meta"><span>${pct}% of ${formatKm(data.goal)}</span><span>${km >= data.goal ? 'Goal hit!' : formatKm(data.goal - km) + ' left'}</span></div></div>`;
+      });
+      document.getElementById('fitnessSummaryGrid').innerHTML = html;
+
+      const tb = document.getElementById('runTableBody'), ml = document.getElementById('runMobileList');
+      tb.innerHTML = ''; ml.innerHTML = '';
+      if (!data.runs.length) { ml.innerHTML = '<div class="empty-state">No runs logged this week yet.</div>'; return; }
+      data.runs.forEach(r => {
+        const badge = renderAIBadge(r.aiStatus, r.aiNote);
+        const link = r.proofUrl ? `<a class="proof-link" href="${r.proofUrl}" target="_blank">Proof</a>` : '';
+        const flag = `<button class="flag-btn" onclick="requestVoid('Runs',${r.rowIndex},'${r.person} ${r.km}km')">Flag</button>`;
+        tb.innerHTML += `<tr><td>${r.date}</td><td>${r.person}</td><td>${r.note || 'Run'} ${badge}${link}${flag}</td><td><span class="amount-pill amt-teal">${formatKm(r.km)}</span></td></tr>`;
+        ml.innerHTML += `<div class="tx-item"><div class="tx-left"><span class="avatar ${getAvatarClass(r.person)}">${getAvatarText(r.person)}</span><div><div class="tx-title">${r.note || 'Run'} ${badge}</div><div class="tx-meta">${r.person} • ${r.date}${link}${flag}</div></div></div><span class="amount-pill amt-teal">${formatKm(r.km)}</span></div>`;
+      });
+    }
+
+    function renderConsequences(data) {
+      document.getElementById('consequencesList').innerHTML = (data.items || []).length
+        ? data.items.map(c => `<div class="tx-item"><div><div class="tx-title">${c.text}</div><div class="tx-meta">Shared pool • added by ${c.addedBy}</div></div><button class="flag-btn" onclick="delConsequence(${c.rowIndex})">Delete</button></div>`).join('')
+        : '<div class="empty-state">No custom consequences added yet. Add one on the left!</div>';
+    }
+
+    function renderTrip(fund, itin, ious) {
+      const pocket = fund.totalBalance - itin.totalCost;
+      document.getElementById('tripSummaryGrid').innerHTML = `
+        <div class="card card-hero"><div class="card-label">Sinking Fund</div><div class="card-value">${formatPHP(fund.totalBalance)}</div></div>
+        <div class="card"><div class="card-label">Booked / Planned</div><div class="card-value">${formatPHP(itin.totalCost)}</div></div>
+        <div class="card"><div class="card-label">Remaining Pocket Money</div><div class="card-value" style="color:${pocket >= 0 ? 'var(--emerald-text)' : 'var(--rose-text)'};">${formatPHP(pocket)}</div></div>`;
+      document.getElementById('itinList').innerHTML = itin.items.length
+        ? itin.items.map(it => `<div class="tx-item"><div><div class="tx-title">${it.item}</div><div class="tx-meta">${it.date} • by ${it.addedBy}</div></div><span class="amount-pill amt-neutral">${formatPHP(it.cost)}</span></div>`).join('')
+        : '<div class="empty-state">No bookings added yet.</div>';
+      const bal = ious.markOwesFrancis;
+      document.getElementById('iouBalanceCard').textContent = bal === 0 ? 'All settled up! 🎉' : (bal > 0 ? `Mark owes Francis ${formatPHP(bal)}` : `Francis owes Mark ${formatPHP(Math.abs(bal))}`);
+      document.getElementById('iouList').innerHTML = ious.items.length
+        ? ious.items.map(io => `<div class="tx-item"><div><div class="tx-title">${io.note}</div><div class="tx-meta">${io.paidBy} paid ${formatPHP(io.amount)} • ${io.date}</div></div>${io.status === 'OPEN' ? `<button class="pill-btn" onclick="settleIou(${io.rowIndex})">Settle</button>` : '<span class="amount-pill amt-pos">Settled</span>'}</div>`).join('')
+        : '<div class="empty-state">No shared bills yet.</div>';
+    }
+
+    function renderApprovals(list) {
+      const badge = document.getElementById('approvalBadge');
+      badge.style.display = list.length ? 'flex' : 'none'; badge.textContent = list.length;
+      document.getElementById('approvalsList').innerHTML = list.length ? list.map(req => {
+        const isMine = req.requestedBy === currentUser;
+        return `<div class="tx-item" style="flex-wrap:wrap;"><div><div class="tx-title">${req.summary}</div><div class="tx-meta">Requested by ${req.requestedBy} • ${req.createdAt}</div></div><div style="display:flex; gap:8px;">${isMine ? '<span class="amount-pill amt-neutral">Waiting for partner</span>' : `<button class="btn-approve" onclick="handleDecision('${req.id}','APPROVE')">Approve</button><button class="btn-reject" onclick="handleDecision('${req.id}','REJECT')">Reject</button>`}</div></div>`;
+      }).join('') : '<div class="empty-state">No pending approvals.</div>';
+    }
+
+    /* ==================== SUBMIT HANDLERS ==================== */
+    document.getElementById('txForm').addEventListener('submit', e => {
+      e.preventDefault(); const btn = document.getElementById('submitBtn'); btn.disabled = true;
+      callApi('addTransaction', currentToken, { type: document.getElementById('type').value, amount: document.getElementById('amount').value, note: document.getElementById('note').value })
+        .then(d => { renderFund(d); document.getElementById('note').value = ''; showToast('Savings logged!', false, { sheetName: 'Transactions', rowIndex: d.lastRowIndex }); fireConfetti(); btn.disabled = false; })
+        .catch(err => { showToast(err.message, true); btn.disabled = false; });
+    });
+
+    document.getElementById('expForm').addEventListener('submit', async e => {
+      e.preventDefault(); const btn = document.getElementById('expSubmitBtn'); btn.disabled = true; btn.textContent = 'Checking proof...';
+      const proof = await compressImage(document.getElementById('expProof').files[0]);
+      callApi('addExpense', currentToken, { amount: document.getElementById('expAmount').value, category: document.getElementById('expCategory').value, note: document.getElementById('expNote').value, proof })
+        .then(d => { renderGame(d, latestData?.fitness?.shields); document.getElementById('expAmount').value = ''; document.getElementById('expNote').value = ''; document.getElementById('expProof').value = ''; showToast('Expense logged!', false, { sheetName: 'Expenses', rowIndex: d.lastRowIndex }); btn.disabled = false; btn.textContent = 'Add Expense'; })
+        .catch(err => { showToast(err.message, true); btn.disabled = false; btn.textContent = 'Add Expense'; });
+    });
+
+    document.getElementById('runForm').addEventListener('submit', async e => {
+      e.preventDefault(); const btn = document.getElementById('runSubmitBtn'); btn.disabled = true; btn.textContent = 'Checking proof...';
+      const proof = await compressImage(document.getElementById('runProof').files[0]);
+      callApi('addRun', currentToken, { km: document.getElementById('runKm').value, note: document.getElementById('runNote').value, proof })
+        .then(d => { renderFitness(d); document.getElementById('runKm').value = ''; document.getElementById('runNote').value = ''; document.getElementById('runProof').value = ''; showToast('Run logged!', false, { sheetName: 'Runs', rowIndex: d.lastRowIndex }); fireConfetti(); btn.disabled = false; btn.textContent = 'Log Run'; })
+        .catch(err => { showToast(err.message, true); btn.disabled = false; btn.textContent = 'Log Run'; });
+    });
+
+    document.getElementById('conForm').addEventListener('submit', e => {
+      e.preventDefault();
+      callApi('addConsequence', currentToken, document.getElementById('conGame').value, document.getElementById('conText').value)
+        .then(c => { latestData.consequences = c; renderConsequences(c); document.getElementById('conText').value = ''; showToast('Added to shared pool!'); })
+        .catch(err => showToast(err.message, true));
+    });
+    function delConsequence(rowIndex) {
+      callApi('deleteConsequence', currentToken, rowIndex)
+        .then(c => { latestData.consequences = c; renderConsequences(c); showToast('Removed!'); })
+        .catch(err => showToast(err.message, true));
+    }
+
+    document.getElementById('itinForm').addEventListener('submit', e => {
+      e.preventDefault();
+      callApi('addItineraryItem', currentToken, { date: document.getElementById('itinDate').value, item: document.getElementById('itinItem').value, cost: document.getElementById('itinCost').value })
+        .then(() => { document.getElementById('itinItem').value = ''; document.getElementById('itinCost').value = '0'; refreshAll(); showToast('Added to trip plan!'); })
+        .catch(err => showToast(err.message, true));
+    });
+
+    document.getElementById('iouForm').addEventListener('submit', e => {
+      e.preventDefault();
+      callApi('addIouItem', currentToken, { amount: document.getElementById('iouAmount').value, note: document.getElementById('iouNote').value })
+        .then(() => { document.getElementById('iouAmount').value = ''; document.getElementById('iouNote').value = ''; refreshAll(); showToast('Shared bill logged!'); })
+        .catch(err => showToast(err.message, true));
+    });
+    function settleIou(rowIndex) {
+      callApi('settleIouItem', currentToken, rowIndex)
+        .then(() => { refreshAll(); showToast('Marked settled!'); })
+        .catch(err => showToast(err.message, true));
+    }
+
+    function proposeFundGoal() {
+      const g = prompt('New combined December vacation goal (₱):', latestData?.fund?.goal || 24000);
+      if (!g) return;
+      callApi('createApprovalRequest', currentToken, 'UPDATE_FUND_GOAL', `Change December fund goal to ₱${Number(g).toLocaleString()}`, { goal: g })
+        .then(res => { renderApprovals(res.approvals); showToast('Goal proposal sent!'); })
+        .catch(err => showToast(err.message, true));
+    }
+    function proposeGameRule() {
+      const threshold = document.getElementById('settingThreshold').value, consequence = document.getElementById('settingConsequence').value;
+      callApi('createApprovalRequest', currentToken, 'UPDATE_GAME_RULE', `Change Expense rule: ₱${threshold} limit • "${consequence}"`, { threshold, consequence })
+        .then(res => { renderApprovals(res.approvals); toggleSettings('settingsDrawer'); showToast('Sent for approval!'); })
+        .catch(err => showToast(err.message, true));
+    }
+    function proposeNewRound() {
+      const threshold = document.getElementById('settingThreshold').value, consequence = document.getElementById('settingConsequence').value;
+      callApi('createApprovalRequest', currentToken, 'NEW_GAME_ROUND', `Start New Round: ₱${threshold} limit • "${consequence}"`, { threshold, consequence })
+        .then(res => { renderApprovals(res.approvals); toggleSettings('settingsDrawer'); showToast('New round request sent!'); })
+        .catch(err => showToast(err.message, true));
+    }
+    function proposeFitnessGoal() {
+      const km = document.getElementById('settingWeeklyKm').value;
+      callApi('createApprovalRequest', currentToken, 'UPDATE_FITNESS_GOAL', `Change weekly running goal to ${km} km each`, { km })
+        .then(res => { renderApprovals(res.approvals); toggleSettings('fitnessDrawer'); showToast('Goal change sent!'); })
+        .catch(err => showToast(err.message, true));
+    }
+    function proposeFitnessConsequence() {
+      const c = document.getElementById('settingFitConsequence').value;
+      callApi('createApprovalRequest', currentToken, 'UPDATE_FITNESS_CONSEQUENCE', `Change Fitness consequence to "${c}"`, { consequence: c })
+        .then(res => { renderApprovals(res.approvals); toggleSettings('fitnessDrawer'); showToast('Fitness consequence change sent!'); })
+        .catch(err => showToast(err.message, true));
+    }
+    function handleDecision(id, decision) {
+      callApi('decideApproval', currentToken, id, decision)
+        .then(all => { applyAll(all); showToast(decision === 'APPROVE' ? 'Approved & applied!' : 'Rejected.'); if (decision === 'APPROVE') fireConfetti(); })
+        .catch(err => showToast(err.message, true));
+    }
+  </script>
+</body>
+</html>
