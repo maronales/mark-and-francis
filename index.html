@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#4f46e5">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon.png">
@@ -79,8 +79,10 @@
     body[data-font="mono"] { --font-family: 'JetBrains Mono', monospace; }
 
     * { box-sizing: border-box; font-family: var(--font-family); -webkit-tap-highlight-color: transparent; }
+    html, body { max-width: 100%; overflow-x: clip; }
     body {
-      margin: 0; padding: 16px 14px 112px;
+      margin: 0;
+      padding: 16px 14px calc(120px + env(safe-area-inset-bottom));
       background-color: var(--bg-base);
       background-image: var(--bg-mesh);
       background-attachment: fixed;
@@ -89,6 +91,8 @@
       transition: background-color .25s ease, color .25s ease;
       position: relative;
     }
+    @media (min-width: 860px) { body { padding: 28px 24px 48px; } }
+
     #bgPhotoLayer {
       position: fixed; inset: 0; z-index: -1; background-size: cover; background-position: center;
       filter: blur(18px) brightness(0.85); transform: scale(1.08); opacity: 0.32; display: none;
@@ -96,16 +100,27 @@
     }
     body.has-bg #bgPhotoLayer { display: block; }
     body.compact .card { padding: 13px; border-radius: 15px; }
-    body.compact .tx-item { padding: 8px 10px; }
+    body.compact .tx-item { padding: 9px 11px; }
     body.privacy-blur .card-value,
     body.privacy-blur .amount-pill,
     body.privacy-blur #iouBalanceCard,
-    body.privacy-blur .iou-preview {
+    body.privacy-blur .iou-preview,
+    body.privacy-blur .mini-pill-val {
       filter: blur(8px); user-select: none; transition: filter .2s ease;
     }
     body.privacy-blur .card-value:active,
     body.privacy-blur .amount-pill:active,
     body.privacy-blur #iouBalanceCard:active { filter: blur(0); }
+
+    /* Pull-to-Refresh Indicator */
+    #ptrPill {
+      position: fixed; top: -50px; left: 50%; transform: translateX(-50%); z-index: 950;
+      background: var(--surface-solid); color: var(--text-main); border: 1px solid var(--border-soft);
+      padding: 7px 14px; border-radius: 999px; font-size: 0.76rem; font-weight: 800;
+      box-shadow: 0 10px 24px -8px rgba(0,0,0,.22); transition: top .2s ease;
+      display: flex; align-items: center; gap: 6px;
+    }
+    #ptrPill.show { top: calc(12px + env(safe-area-inset-top)); }
 
     /* Offline Banner */
     #offlineBanner {
@@ -114,6 +129,13 @@
       text-align: center; border: 1px solid rgba(239,68,68,.3);
     }
     body.is-offline #offlineBanner { display: block; }
+
+    /* Skeleton Loader */
+    @keyframes shimmer { 0% { opacity: 0.45; } 50% { opacity: 0.9; } 100% { opacity: 0.45; } }
+    .skeleton {
+      height: 82px; border-radius: 18px; background: var(--surface-subtle);
+      animation: shimmer 1.2s infinite ease-in-out;
+    }
 
     .container { max-width: 1120px; margin: 0 auto; }
 
@@ -143,8 +165,7 @@
     .auth-hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 10px; }
 
     /* Header & Hamburger Button */
-    .header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 18px; flex-wrap: nowrap; }
-    @media (min-width: 768px) { body { padding: 28px 24px 48px; } }
+    .header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: nowrap; }
     .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .hamburger-btn {
       width: 42px; height: 42px; border-radius: 13px; border: 1px solid var(--border);
@@ -154,16 +175,14 @@
       cursor: pointer; flex-shrink: 0; transition: transform .15s ease;
     }
     .hamburger-btn:active { transform: scale(0.93); }
-    .hamburger-btn span {
-      display: block; width: 18px; height: 2.2px; border-radius: 99px; background: var(--text-main);
-    }
+    .hamburger-btn span { display: block; width: 18px; height: 2.2px; border-radius: 99px; background: var(--text-main); }
     .brand-icon {
       width: 40px; height: 40px; border-radius: 13px; background: var(--primary-grad);
       color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
       box-shadow: var(--shadow-btn); flex-shrink: 0;
     }
     .brand-text { min-width: 0; }
-    .brand h1 { margin: 0; font-size: 1.04rem; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand h1 { margin: 0; font-size: 1.02rem; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .brand p { margin: 1px 0 0; font-size: 0.72rem; color: var(--text-muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .sync-pill {
@@ -172,10 +191,7 @@
       border: 1px solid var(--border-soft); flex-shrink: 0;
     }
     .sync-pill.active { display: inline-flex; }
-    .sync-dot {
-      width: 6px; height: 6px; border-radius: 50%; background: var(--primary);
-      animation: pulse 1s infinite ease-in-out;
-    }
+    .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); animation: pulse 1s infinite ease-in-out; }
     @keyframes pulse { 0%, 100% { opacity: 0.35; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.15); } }
     @keyframes spin { to { transform: rotate(360deg); } }
     .spin-icon { display: inline-block; }
@@ -183,13 +199,70 @@
 
     .header-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
     .pill-btn {
-      padding: 8px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+      padding: 8px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
       background: var(--surface); color: var(--text-main); border: 1px solid var(--border);
       box-shadow: var(--shadow-card); backdrop-filter: blur(12px); cursor: pointer;
-      transition: transform .15s ease, background .2s ease;
+      transition: transform .15s ease, background .2s ease; flex-shrink: 0; white-space: nowrap;
     }
     .pill-btn:hover { transform: translateY(-1px); }
     .pill-btn:active { transform: scale(0.95); }
+
+    /* Cross-Tab Mini Summary Strip */
+    .mini-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px;
+    }
+    .mini-pill {
+      padding: 9px 10px; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--surface); backdrop-filter: blur(12px); box-shadow: var(--shadow-card);
+      cursor: pointer; text-align: left; min-width: 0; transition: transform .15s ease;
+    }
+    .mini-pill:active { transform: scale(0.96); }
+    .mini-pill-lbl { font-size: 0.62rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini-pill-val { font-size: 0.8rem; font-weight: 800; margin-top: 2px; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Floating Action Button (Mobile Bottom-Right) */
+    .fab-btn {
+      position: fixed; right: 16px; bottom: calc(82px + env(safe-area-inset-bottom)); z-index: 890;
+      width: 54px; height: 54px; border-radius: 50%; border: none;
+      background: var(--primary-grad); color: #fff; font-size: 1.7rem; font-weight: 400; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 12px 28px -6px rgba(79,70,229,.55); cursor: pointer;
+      transition: transform .18s cubic-bezier(.34,1.56,.64,1);
+    }
+    .fab-btn:active { transform: scale(0.9); }
+    .fab-btn.hidden-fab { display: none; }
+    @media (min-width: 860px) { .fab-btn { display: none !important; } }
+
+    /* Mobile Bottom-Sheet Form Styling */
+    .sheet-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,.5);
+      backdrop-filter: blur(4px); z-index: 940;
+    }
+    .sheet-backdrop.open { display: block; }
+    .sheet-handle { display: none; width: 42px; height: 4px; border-radius: 99px; background: var(--border-soft); margin: 0 auto 12px; }
+    .form-card-close { display: none; }
+    @media (max-width: 859px) {
+      .form-sheet-card {
+        display: none;
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 950;
+        max-height: 86vh; overflow-y: auto;
+        border-radius: 26px 26px 0 0 !important;
+        padding: 14px 20px calc(24px + env(safe-area-inset-bottom)) !important;
+        background: var(--surface-solid) !important;
+        box-shadow: 0 -16px 40px rgba(0,0,0,.25) !important;
+        animation: slideUp .24s cubic-bezier(.32,.72,0,1);
+      }
+      .form-sheet-card.sheet-open { display: block; }
+      .form-sheet-card .sheet-handle { display: block; }
+      .form-sheet-card .form-card-close {
+        display: inline-flex; width: 30px; height: 30px; align-items: center; justify-content: center;
+        border-radius: 50%; border: 1px solid var(--border-soft); background: var(--surface-subtle);
+        color: var(--text-main); font-size: 1.05rem; cursor: pointer;
+      }
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .form-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .form-card-head .section-title { margin: 0; }
 
     /* Filter Bar (Search + Pills) */
     .filter-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
@@ -214,39 +287,31 @@
       background: var(--surface-solid); border-right: 1px solid var(--border-soft);
       box-shadow: 20px 0 50px rgba(0, 0, 0, 0.25);
       transform: translateX(-100%); transition: transform .28s cubic-bezier(.32,.72,0,1);
-      z-index: 970; display: flex; flex-direction: column; padding: 20px 16px;
+      z-index: 970; display: flex; flex-direction: column;
+      padding: calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
     }
     .sidebar.open { transform: translateX(0); }
-    .sidebar-header {
-      display: flex; justify-content: space-between; align-items: center;
-      padding-bottom: 14px; border-bottom: 1px solid var(--border-soft);
-    }
-    .sidebar-profile { display: flex; align-items: center; gap: 11px; }
-    .sidebar-profile-name { font-size: 0.96rem; font-weight: 800; }
+    .sidebar-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--border-soft); }
+    .sidebar-profile { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .sidebar-profile-name { font-size: 0.96rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .sidebar-profile-sub { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
     .drawer-close {
       width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border-soft);
       background: var(--surface-subtle); color: var(--text-main); font-size: 1.15rem;
-      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
     }
     .sidebar-scroll { flex: 1; overflow-y: auto; padding: 14px 0; display: flex; flex-direction: column; gap: 4px; }
-    .sidebar-section-label {
-      font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
-      color: var(--text-muted); padding: 10px 10px 4px;
-    }
+    .sidebar-section-label { font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); padding: 10px 10px 4px; }
     .sidebar-item {
       width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px 12px; border-radius: 13px; border: none; background: transparent;
+      padding: 12px; border-radius: 13px; border: none; background: transparent;
       color: var(--text-main); font-size: 0.9rem; font-weight: 700; text-align: left;
       cursor: pointer; transition: background .15s ease;
     }
     .sidebar-item:hover, .sidebar-item:active { background: var(--surface-subtle); }
-    .sidebar-item-left { display: flex; align-items: center; gap: 11px; }
-    .sidebar-icon { font-size: 1.15rem; width: 24px; text-align: center; }
-    .sidebar-state {
-      font-size: 0.7rem; font-weight: 800; padding: 3px 8px; border-radius: 999px;
-      background: var(--surface-subtle); color: var(--text-muted);
-    }
+    .sidebar-item-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .sidebar-icon { font-size: 1.15rem; width: 24px; text-align: center; flex-shrink: 0; }
+    .sidebar-state { font-size: 0.7rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--surface-subtle); color: var(--text-muted); flex-shrink: 0; }
     .sidebar-state.on { background: var(--emerald-bg); color: var(--emerald-text); }
     .sidebar-footer { padding-top: 12px; border-top: 1px solid var(--border-soft); }
     .sidebar-logout {
@@ -257,10 +322,10 @@
     }
     .sidebar-logout:active { transform: scale(0.97); }
 
-    /* Emoji App Dock with Micro-Labels */
+    /* Emoji App Dock with Micro-Labels & Safe Area */
     .tab-bar {
-      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 900;
-      display: flex; align-items: center; gap: 4px; padding: 6px 8px;
+      position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 900;
+      display: flex; align-items: center; gap: 3px; padding: 6px 7px; max-width: calc(100vw - 16px);
       background: var(--surface); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
       border: 1px solid var(--border); border-radius: 22px;
       box-shadow: 0 18px 40px -10px rgba(15, 23, 42, 0.25);
@@ -269,21 +334,18 @@
       .tab-bar { position: sticky; top: 14px; bottom: auto; transform: none; width: fit-content; margin: 0 auto 22px; gap: 6px; padding: 7px 10px; }
     }
     .tab-btn {
-      position: relative; min-width: 50px; height: 52px; padding: 4px 6px; border: none; border-radius: 15px;
+      position: relative; min-width: 48px; height: 50px; padding: 4px 5px; border: none; border-radius: 14px;
       background: transparent; color: var(--text-muted);
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
       cursor: pointer; transition: all .2s cubic-bezier(.34,1.56,.64,1);
     }
-    .tab-btn .tab-ico { font-size: 1.2rem; line-height: 1; }
-    .tab-btn .tab-lbl { font-size: 0.6rem; font-weight: 700; letter-spacing: 0.01em; line-height: 1; }
+    .tab-btn .tab-ico { font-size: 1.18rem; line-height: 1; }
+    .tab-btn .tab-lbl { font-size: 0.58rem; font-weight: 700; letter-spacing: 0.01em; line-height: 1; }
     .tab-btn:hover { background: var(--surface-subtle); transform: translateY(-2px); color: var(--text-main); }
-    .tab-btn.active {
-      background: var(--primary-grad); color: #fff; transform: translateY(-3px) scale(1.04);
-      box-shadow: var(--shadow-btn);
-    }
+    .tab-btn.active { background: var(--primary-grad); color: #fff; transform: translateY(-3px) scale(1.04); box-shadow: var(--shadow-btn); }
     .tab-btn.tab-hidden { display: none; }
     .badge-count {
-      position: absolute; top: 3px; right: 5px; min-width: 16px; height: 16px; padding: 0 4px;
+      position: absolute; top: 3px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px;
       border-radius: 999px; background: var(--rose); color: #fff; font-size: 0.6rem; font-weight: 800;
       display: flex; align-items: center; justify-content: center; border: 2px solid var(--surface-solid);
     }
@@ -293,18 +355,19 @@
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
     /* Glass Cards & Grids */
-    .summary-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 18px; }
+    .summary-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 16px; }
     @media (min-width: 640px) { .summary-grid { grid-template-columns: repeat(3, 1fr); } }
     .card {
       background: var(--surface); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow-card);
+      border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow-card);
+      min-width: 0; overflow-x: clip;
     }
     .card-hero { background: linear-gradient(135deg, #0f172a 0%, #312e81 100%); color: #fff; border: none; }
     .card-hero .card-label { color: #c7d2fe; }
     .card-hero .progress-wrap { background: rgba(255,255,255,.16); }
     .card-hero .progress-meta { color: #cbd5e1; }
-    .card-game-hero { background: linear-gradient(135deg, #4338ca 0%, #7c3aed 100%); color: #fff; border: none; margin-bottom: 18px; }
-    .card-fitness-hero { background: linear-gradient(135deg, #0f766e 0%, #059669 100%); color: #fff; border: none; margin-bottom: 18px; }
+    .card-game-hero { background: linear-gradient(135deg, #4338ca 0%, #7c3aed 100%); color: #fff; border: none; margin-bottom: 16px; }
+    .card-fitness-hero { background: linear-gradient(135deg, #0f766e 0%, #059669 100%); color: #fff; border: none; margin-bottom: 16px; }
 
     .pace-pill {
       display: inline-block; margin-top: 8px; padding: 3px 9px; border-radius: 999px;
@@ -312,9 +375,9 @@
     }
     .pace-pill.behind { background: rgba(251,191,36,.2); color: #fde68a; }
 
-    .card-header { display: flex; justify-content: space-between; align-items: center; }
-    .card-label { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
-    .card-value { font-size: 1.55rem; font-weight: 800; margin-top: 8px; letter-spacing: -0.02em; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
+    .card-label { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; overflow-wrap: anywhere; }
+    .card-value { font-size: clamp(1.22rem, 5.2vw, 1.55rem); font-weight: 800; margin-top: 8px; letter-spacing: -0.02em; line-height: 1.2; overflow-wrap: anywhere; }
     .avatar {
       width: 32px; height: 32px; border-radius: 50%; font-size: 0.9rem; font-weight: 800;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
@@ -324,28 +387,30 @@
 
     .progress-wrap { margin-top: 12px; background: var(--surface-subtle); border-radius: 999px; height: 9px; overflow: hidden; }
     .progress-bar { height: 100%; border-radius: 999px; transition: width 0.45s cubic-bezier(.4,0,.2,1); }
-    .progress-meta { display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--text-muted); margin-top: 7px; font-weight: 500; }
+    .progress-meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.74rem; color: var(--text-muted); margin-top: 7px; font-weight: 500; }
 
-    .checklist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; margin-top: 12px; }
-    .chk-cell { padding: 8px 4px; border-radius: 12px; border: 1px solid var(--border-soft); text-align: center; font-size: 0.72rem; background: var(--surface-subtle); }
+    .checklist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 7px; margin-top: 12px; }
+    .chk-cell { padding: 7px 3px; border-radius: 12px; border: 1px solid var(--border-soft); text-align: center; font-size: 0.7rem; background: var(--surface-subtle); overflow: hidden; text-overflow: ellipsis; }
     .chk-ok { color: var(--emerald-text); font-weight: 800; }
 
-    .perks-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
-    .perk-chip { padding: 11px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); font-size: 0.78rem; color: var(--text-muted); font-weight: 600; backdrop-filter: blur(12px); }
+    .perks-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 16px; }
+    .perk-chip { padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); font-size: 0.76rem; color: var(--text-muted); font-weight: 600; backdrop-filter: blur(12px); overflow-wrap: anywhere; }
     .perk-chip.unlocked { background: var(--emerald-bg); border-color: rgba(16,185,129,.35); color: var(--emerald-text); font-weight: 700; }
 
     .alert-banner {
-      display: none; padding: 14px 18px; border-radius: 16px; background: var(--rose-bg);
-      border: 1px solid rgba(239,68,68,.3); color: var(--rose-text); font-size: 0.88rem; font-weight: 700;
-      margin-bottom: 18px; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      display: none; padding: 14px 16px; border-radius: 16px; background: var(--rose-bg);
+      border: 1px solid rgba(239,68,68,.3); color: var(--rose-text); font-size: 0.86rem; font-weight: 700;
+      margin-bottom: 16px; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      overflow-wrap: anywhere;
     }
     .alert-banner.show { display: flex; }
 
-    .consequence-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .consequence-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .consequence-row > div { min-width: 0; }
     .btn-ghost {
       background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.32);
-      padding: 8px 14px; border-radius: 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
-      transition: all .16s ease;
+      padding: 8px 13px; border-radius: 12px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+      transition: all .16s ease; white-space: nowrap;
     }
     .btn-ghost:hover { background: rgba(255,255,255,.28); }
     .btn-ghost:active { transform: scale(0.96); }
@@ -359,31 +424,32 @@
       position: sticky; top: 8px; z-index: 20;
       padding: 12px 14px; border-radius: 13px; background: var(--surface-solid);
       border: 1.5px solid var(--border-soft); box-shadow: 0 6px 18px -8px rgba(15,23,42,.18);
-      font-weight: 800; margin-bottom: 12px; font-size: 0.9rem;
+      font-weight: 800; margin-bottom: 12px; font-size: 0.88rem; overflow-wrap: anywhere;
     }
     .iou-preview {
       padding: 9px 12px; border-radius: 11px; margin-bottom: 12px;
       background: var(--teal-bg); color: var(--teal-text); font-size: 0.8rem; font-weight: 700;
-      display: none;
+      display: none; overflow-wrap: anywhere;
     }
     .iou-preview.show { display: block; }
 
     /* Badges & Scoreboard inside Wrapped Modal */
     .trophy-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
     .trophy-chip {
-      padding: 9px 10px; border-radius: 12px; border: 1px solid var(--border-soft);
-      background: var(--surface-subtle); font-size: 0.76rem; color: var(--text-muted); font-weight: 600;
-      text-align: center;
+      padding: 9px 8px; border-radius: 12px; border: 1px solid var(--border-soft);
+      background: var(--surface-subtle); font-size: 0.74rem; color: var(--text-muted); font-weight: 600;
+      text-align: center; overflow-wrap: anywhere;
     }
     .trophy-chip.unlocked { background: var(--emerald-bg); color: var(--emerald-text); border-color: rgba(16,185,129,.35); font-weight: 800; }
     .h2h-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.82rem; }
     .h2h-table th, .h2h-table td { padding: 7px 6px; border-bottom: 1px solid var(--border-soft); text-align: center; }
     .h2h-table th:first-child, .h2h-table td:first-child { text-align: left; font-weight: 700; color: var(--text-muted); }
 
-    /* Custom Inputs, Dropdowns & File Upload */
-    .main-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    /* Grids & Overflow Safety */
+    .main-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .summary-grid > *, .main-grid > *, .form-row > *, .perks-bar > * { min-width: 0; }
     @media (min-width: 860px) { .main-grid { grid-template-columns: 340px 1fr; align-items: start; } }
-    .section-title { margin: 0 0 14px 0; font-size: 1rem; font-weight: 800; letter-spacing: -0.01em; }
+    .section-title { margin: 0 0 12px 0; font-size: 1rem; font-weight: 800; letter-spacing: -0.01em; overflow-wrap: anywhere; }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .form-group { margin-bottom: 12px; text-align: left; }
     label { display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -394,10 +460,7 @@
       background: var(--surface-subtle); color: var(--text-main); outline: none;
       transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
     }
-    input:focus, select:focus {
-      border-color: var(--primary); background: var(--surface-solid);
-      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.14);
-    }
+    input:focus, select:focus { border-color: var(--primary); background: var(--surface-solid); box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.14); }
     select {
       appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 36px;
       background-image: var(--chevron); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
@@ -408,12 +471,11 @@
       padding: 7px 12px; border-radius: 9px; margin-right: 10px; cursor: pointer; font-size: 0.76rem;
     }
 
-    /* Tactile Custom Buttons */
     .quick-amounts { display: flex; gap: 8px; margin-top: 8px; }
     .chip {
-      flex: 1; padding: 8px; font-size: 0.78rem; font-weight: 700; border-radius: 11px;
+      flex: 1; padding: 8px 4px; font-size: 0.76rem; font-weight: 700; border-radius: 11px;
       border: 1px solid var(--border-soft); background: var(--surface-solid); color: var(--text-main);
-      cursor: pointer; transition: all .15s ease;
+      cursor: pointer; transition: all .15s ease; white-space: nowrap;
     }
     .chip:hover { border-color: var(--primary); color: var(--primary); }
     .chip:active { transform: scale(0.95); }
@@ -431,100 +493,107 @@
     .btn-approve { padding: 7px 14px; border-radius: 10px; border: none; background: var(--teal-grad); color: #fff; font-weight: 700; cursor: pointer; }
     .btn-reject { padding: 7px 14px; border-radius: 10px; border: none; background: var(--rose-grad); color: #fff; font-weight: 700; cursor: pointer; }
     .flag-btn {
-      padding: 3px 8px; border-radius: 8px; border: 1px solid var(--border-soft); background: transparent;
-      color: var(--text-muted); font-size: 0.68rem; font-weight: 700; cursor: pointer; margin-left: 6px;
-      transition: all .15s ease;
+      padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border-soft); background: var(--surface-solid);
+      color: var(--text-muted); font-size: 0.72rem; font-weight: 700; cursor: pointer;
+      transition: all .15s ease; text-decoration: none; display: inline-flex; align-items: center;
     }
     .flag-btn:hover { color: var(--rose-text); border-color: var(--rose); background: var(--rose-bg); }
 
     /* Accordion Settings Groups */
-    details.set-group {
-      border: 1px solid var(--border-soft); border-radius: 14px; padding: 10px 12px;
-      margin-bottom: 10px; background: var(--surface-subtle);
-    }
-    details.set-group summary {
-      font-size: 0.84rem; font-weight: 800; cursor: pointer; list-style: none;
-      display: flex; justify-content: space-between; align-items: center; color: var(--text-main);
-    }
+    details.set-group { border: 1px solid var(--border-soft); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; background: var(--surface-subtle); }
+    details.set-group summary { font-size: 0.84rem; font-weight: 800; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; color: var(--text-main); }
     details.set-group summary::-webkit-details-marker { display: none; }
     details.set-group summary::after { content: '▾'; font-size: 0.85rem; color: var(--text-muted); transition: transform .2s; }
     details.set-group[open] summary::after { transform: rotate(180deg); }
     details.set-group .set-body { margin-top: 12px; }
 
-    /* Swatches & Checkboxes inside Settings */
     .swatch-row { display: flex; gap: 10px; }
-    .swatch {
-      width: 34px; height: 34px; border-radius: 50%; border: 3px solid transparent; cursor: pointer;
-      transition: transform .15s ease;
-    }
+    .swatch { width: 34px; height: 34px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; transition: transform .15s ease; }
     .swatch:hover { transform: scale(1.1); }
     .swatch.active { border-color: var(--text-main); }
-    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; font-size: 0.82rem; font-weight: 600; }
-    .toggle-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; font-size: 0.82rem; font-weight: 600; }
+    .toggle-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
     .tab-checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.8rem; }
     .tab-checks label { display: flex; align-items: center; gap: 6px; text-transform: none; margin: 0; font-weight: 600; cursor: pointer; color: var(--text-main); }
-    .tab-checks input { width: 16px; height: 16px; }
+    .tab-checks input { width: 16px; height: 16px; flex-shrink: 0; }
 
-    /* Tables & Lists */
-    .table-wrap { overflow-x: auto; }
+    /* Tables with Sticky Headers */
+    .table-wrap { overflow-x: auto; max-height: 460px; overflow-y: auto; }
     .desktop-table { display: none; width: 100%; border-collapse: collapse; }
     .mobile-list { display: flex; flex-direction: column; gap: 10px; }
     @media (min-width: 860px) { .desktop-table { display: table; } .mobile-list { display: none; } }
-    .desktop-table th {
+    .desktop-table thead th {
+      position: sticky; top: 0; background: var(--surface-solid); z-index: 5;
       padding: 10px; text-align: left; font-size: 0.7rem; font-weight: 800; text-transform: uppercase;
       letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border-soft);
     }
     .desktop-table th:last-child, .desktop-table td:last-child { text-align: right; }
-    .desktop-table td { padding: 12px 10px; font-size: 0.86rem; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
+    .desktop-table td { padding: 12px 10px; font-size: 0.86rem; border-bottom: 1px solid var(--border-soft); vertical-align: middle; overflow-wrap: anywhere; }
 
-    .amount-pill { display: inline-block; padding: 5px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+    .amount-pill { display: inline-block; padding: 5px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; flex-shrink: 0; white-space: nowrap; }
     .amt-pos { background: var(--emerald-bg); color: var(--emerald-text); }
     .amt-neg { background: var(--rose-bg); color: var(--rose-text); }
     .amt-neutral { background: var(--surface-subtle); color: var(--text-main); }
     .amt-teal { background: var(--teal-bg); color: var(--teal-text); }
-    .ai-badge { display: inline-block; padding: 2px 6px; border-radius: 6px; font-size: 0.66rem; font-weight: 800; margin-left: 4px; }
+    .ai-badge { display: inline-block; padding: 2px 6px; border-radius: 6px; font-size: 0.64rem; font-weight: 800; margin-left: 4px; flex-shrink: 0; white-space: nowrap; }
     .ai-verified { background: var(--emerald-bg); color: var(--emerald-text); }
     .ai-flagged { background: var(--rose-bg); color: var(--rose-text); }
     .ai-other { background: var(--surface-subtle); color: var(--text-muted); }
     .you-badge {
-      display: inline-block; padding: 1px 6px; border-radius: 6px; font-size: 0.62rem; font-weight: 800;
-      background: rgba(79,70,229,.14); color: var(--primary); margin-left: 5px; vertical-align: middle;
+      display: inline-block; padding: 1px 6px; border-radius: 6px; font-size: 0.6rem; font-weight: 800;
+      background: rgba(79,70,229,.14); color: var(--primary); margin-left: 4px; vertical-align: middle; flex-shrink: 0; white-space: nowrap;
     }
-    .proof-link { font-size: 0.74rem; color: var(--primary); text-decoration: none; font-weight: 700; margin-left: 6px; }
-    .cat-tag { display: inline-block; padding: 2px 7px; border-radius: 7px; font-size: 0.68rem; font-weight: 700; background: var(--surface-subtle); color: var(--text-muted); margin-left: 4px; }
+    .cat-tag { display: inline-block; padding: 2px 7px; border-radius: 7px; font-size: 0.66rem; font-weight: 700; background: var(--surface-subtle); color: var(--text-muted); margin-left: 4px; flex-shrink: 0; white-space: nowrap; }
 
+    /* Tap-to-Expand Mobile List Rows */
     .tx-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 12px 14px; border: 1px solid var(--border-soft); border-radius: 15px; background: var(--surface-subtle);
+      display: flex; flex-direction: column; gap: 6px;
+      padding: 12px 13px; border: 1px solid var(--border-soft); border-radius: 15px; background: var(--surface-subtle);
+      min-width: 0; cursor: pointer;
     }
     .tx-item.is-mine { border-color: rgba(79,70,229,.22); }
-    .tx-left { display: flex; align-items: center; gap: 10px; }
-    .tx-title { font-size: 0.88rem; font-weight: 700; }
-    .tx-meta { font-size: 0.74rem; color: var(--text-muted); margin-top: 2px; }
-    .empty-state { text-align: center; padding: 28px 16px; color: var(--text-muted); font-size: 0.88rem; }
+    .tx-main { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+    .tx-left { display: flex; align-items: center; gap: 10px; flex: 1 1 150px; min-width: 0; }
+    .tx-left > div { min-width: 0; flex: 1; }
+    .tx-title { font-size: 0.86rem; font-weight: 700; overflow-wrap: anywhere; word-break: break-word; }
+    .tx-meta { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; overflow-wrap: anywhere; }
+    .tx-actions {
+      display: none; gap: 8px; flex-wrap: wrap; padding-top: 8px; margin-top: 2px;
+      border-top: 1px dashed var(--border-soft);
+    }
+    .tx-item.expanded .tx-actions { display: flex; }
+
+    .empty-state { text-align: center; padding: 26px 14px; color: var(--text-muted); font-size: 0.86rem; }
 
     /* Modal & Toast */
     .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55); backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 16px; z-index: 980; }
     .modal-backdrop.open { display: flex; }
     .modal-card { width: 100%; max-width: 420px; max-height: 88vh; overflow-y: auto; background: var(--surface-solid); border-radius: 22px; padding: 22px; border: 1px solid var(--border-soft); box-shadow: var(--shadow-card); }
-    .wheel-result { margin-top: 6px; font-size: 1rem; font-weight: 800; color: var(--primary); min-height: 24px; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 14px; }
+    .modal-actions > * { flex: 1; }
+    .wheel-result { margin-top: 6px; font-size: 1rem; font-weight: 800; color: var(--primary); min-height: 24px; overflow-wrap: anywhere; }
 
     .toast {
-      position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%) translateY(80px);
+      position: fixed; bottom: calc(84px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%) translateY(80px);
       background: #0f172a; color: #fff; padding: 11px 18px; border-radius: 999px; font-size: 0.84rem;
       font-weight: 600; opacity: 0; transition: all 0.25s ease; z-index: 999; display: flex; align-items: center; gap: 10px;
-      box-shadow: 0 12px 28px -8px rgba(0,0,0,.4);
+      box-shadow: 0 12px 28px -8px rgba(0,0,0,.4); max-width: calc(100vw - 24px);
     }
     @media (min-width: 860px) { .toast { bottom: 26px; } }
     .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
     .toast.error { background: var(--rose); }
-    .undo-btn { background: #fff; color: #0f172a; border: none; padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; cursor: pointer; }
+    .undo-btn { background: #fff; color: #0f172a; border: none; padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; cursor: pointer; flex-shrink: 0; }
     #confettiCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 1000; }
   </style>
 </head>
 <body>
   <div id="bgPhotoLayer"></div>
   <canvas id="confettiCanvas"></canvas>
+  <div id="ptrPill"><span class="spin-icon spinning">↻</span> Refreshing...</div>
+  <div class="sheet-backdrop" id="sheetBackdrop" onclick="closeFormSheets()"></div>
+
+  <!-- Floating Action Button (Mobile) -->
+  <button type="button" class="fab-btn" id="fabBtn" onclick="openCurrentTabSheet()" aria-label="Quick Add">+</button>
 
   <!-- ==================== SLIDE-OUT SIDEBAR DRAWER ==================== -->
   <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeSidebar()"></div>
@@ -532,7 +601,7 @@
     <div class="sidebar-header">
       <div class="sidebar-profile">
         <span class="avatar avatar-mark" id="sidebarAvatar" style="width:40px; height:40px; font-size:1.15rem;">M</span>
-        <div>
+        <div style="min-width:0;">
           <div class="sidebar-profile-name" id="sidebarUserName">Mark</div>
           <div class="sidebar-profile-sub">FM 2027 Goal Tracker</div>
         </div>
@@ -626,21 +695,11 @@
 
     <!-- EMOJI NAVIGATION DOCK WITH MICRO-LABELS -->
     <nav class="tab-bar" aria-label="App Navigation">
-      <button class="tab-btn active" data-tab="fund" onclick="switchTab('fund', this)">
-        <span class="tab-ico">✈️</span><span class="tab-lbl">Fund</span>
-      </button>
-      <button class="tab-btn" data-tab="game" onclick="switchTab('game', this)">
-        <span class="tab-ico">💸</span><span class="tab-lbl">Game</span>
-      </button>
-      <button class="tab-btn" data-tab="fitness" onclick="switchTab('fitness', this)">
-        <span class="tab-ico">🏃</span><span class="tab-lbl">Run</span>
-      </button>
-      <button class="tab-btn" data-tab="consequences" onclick="switchTab('consequences', this)">
-        <span class="tab-ico">🎲</span><span class="tab-lbl">Dares</span>
-      </button>
-      <button class="tab-btn" data-tab="trip" onclick="switchTab('trip', this)">
-        <span class="tab-ico">🗺️</span><span class="tab-lbl">Trip</span>
-      </button>
+      <button class="tab-btn active" data-tab="fund" onclick="switchTab('fund', this)"><span class="tab-ico">✈️</span><span class="tab-lbl">Fund</span></button>
+      <button class="tab-btn" data-tab="game" onclick="switchTab('game', this)"><span class="tab-ico">💸</span><span class="tab-lbl">Game</span></button>
+      <button class="tab-btn" data-tab="fitness" onclick="switchTab('fitness', this)"><span class="tab-ico">🏃</span><span class="tab-lbl">Run</span></button>
+      <button class="tab-btn" data-tab="consequences" onclick="switchTab('consequences', this)"><span class="tab-ico">🎲</span><span class="tab-lbl">Dares</span></button>
+      <button class="tab-btn" data-tab="trip" onclick="switchTab('trip', this)"><span class="tab-ico">🗺️</span><span class="tab-lbl">Trip</span></button>
       <button class="tab-btn" data-tab="approvals" onclick="switchTab('approvals', this)">
         <span class="tab-ico">✅</span><span class="tab-lbl">Approve</span>
         <span id="approvalBadge" class="badge-count" style="display:none;">0</span>
@@ -649,10 +708,28 @@
 
     <!-- TAB 1: VACATION FUND -->
     <div id="tab-fund" class="tab-panel active">
-      <div class="summary-grid" id="summaryGrid"></div>
+      <!-- Cross-Tab Mini-Summary Strip -->
+      <div class="mini-strip" id="miniStrip">
+        <button type="button" class="mini-pill" onclick="switchTabByName('game')">
+          <div class="mini-pill-lbl">💸 Game Gap</div>
+          <div class="mini-pill-val" id="miniGameVal">—</div>
+        </button>
+        <button type="button" class="mini-pill" onclick="switchTabByName('fitness')">
+          <div class="mini-pill-lbl">🏃 Your Run</div>
+          <div class="mini-pill-val" id="miniRunVal">—</div>
+        </button>
+        <button type="button" class="mini-pill" onclick="switchTabByName('trip')">
+          <div class="mini-pill-lbl">🗺️ IOU</div>
+          <div class="mini-pill-val" id="miniIouVal">—</div>
+        </button>
+      </div>
+
+      <div class="summary-grid" id="summaryGrid">
+        <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+      </div>
       <div class="perks-bar" id="perksBar"></div>
 
-      <div class="card" style="margin-bottom:18px;">
+      <div class="card" style="margin-bottom:16px;">
         <div class="consequence-row">
           <div>
             <div class="card-label">Monthly Savings & Payout Checklist</div>
@@ -661,7 +738,7 @@
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="pill-btn" onclick="copyFundSummary()">📋 Copy</button>
             <button class="pill-btn" onclick="document.getElementById('qrModal').classList.add('open')">💳 Pay / QR</button>
-            <button class="pill-btn" onclick="proposeFundGoal()">🎯 Propose Goal</button>
+            <button class="pill-btn" onclick="proposeFundGoal()">🎯 Goal</button>
           </div>
         </div>
         <div style="height:190px; margin:14px 0;"><canvas id="savingsChart"></canvas></div>
@@ -669,8 +746,12 @@
       </div>
 
       <div class="main-grid">
-        <div class="card">
-          <h2 class="section-title">Log Your Savings</h2>
+        <div class="card form-sheet-card" id="sheet-fund">
+          <div class="sheet-handle"></div>
+          <div class="form-card-head">
+            <h2 class="section-title">Log Your Savings</h2>
+            <button type="button" class="form-card-close" onclick="closeFormSheets()">&times;</button>
+          </div>
           <form id="txForm">
             <div class="form-group"><label>Type</label><select id="type" required><option value="Deposit">Deposit (+)</option><option value="Withdrawal">Withdrawal (-)</option></select></div>
             <div class="form-group"><label>Amount (₱)</label><input type="number" id="amount" step="0.01" min="0.01" value="500" required>
@@ -707,8 +788,8 @@
         <div class="consequence-row">
           <div>
             <div class="card-label" style="color:#e0e7ff;" id="roundLabel">Round 1</div>
-            <div style="font-size:1.22rem; font-weight:800; margin-top:4px;" id="consequenceDisplay">Loading...</div>
-            <div style="font-size:0.84rem; color:#e0e7ff; margin-top:4px;" id="thresholdDisplay"></div>
+            <div style="font-size:1.2rem; font-weight:800; margin-top:4px; overflow-wrap:anywhere;" id="consequenceDisplay">Loading...</div>
+            <div style="font-size:0.82rem; color:#e0e7ff; margin-top:4px; overflow-wrap:anywhere;" id="thresholdDisplay"></div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <span class="btn-ghost" id="winLossBadge">M 0 – 0 F</span>
@@ -734,7 +815,7 @@
 
       <div class="summary-grid" id="expenseSummaryGrid"></div>
 
-      <div class="main-grid" style="margin-bottom:18px;">
+      <div class="main-grid" style="margin-bottom:16px;">
         <div class="card">
           <div class="card-label">Unified Consequence Wheel</div>
           <div class="wheel-result" id="wheelResult">Spins from your unified dare pool</div>
@@ -746,15 +827,17 @@
         </div>
       </div>
 
-      <div class="main-grid" style="margin-bottom:18px;">
-        <div class="card">
-          <h2 class="section-title">Log Expense</h2>
+      <div class="main-grid" style="margin-bottom:16px;">
+        <div class="card form-sheet-card" id="sheet-game">
+          <div class="sheet-handle"></div>
+          <div class="form-card-head">
+            <h2 class="section-title">Log Expense</h2>
+            <button type="button" class="form-card-close" onclick="closeFormSheets()">&times;</button>
+          </div>
           <form id="expForm">
             <div class="form-row">
               <div class="form-group"><label>Amount (₱)</label><input type="number" id="expAmount" step="0.01" min="0.01" placeholder="150" required></div>
-              <div class="form-group"><label>Category</label>
-                <select id="expCategory"></select>
-              </div>
+              <div class="form-group"><label>Category</label><select id="expCategory"></select></div>
             </div>
             <div class="form-group"><label>What did you buy?</label><input type="text" id="expNote" placeholder="e.g., Iced latte"></div>
             <div class="form-group"><label>Receipt Photo (AI)</label><input type="file" id="expProof" accept="image/*"></div>
@@ -784,9 +867,7 @@
 
     <!-- TAB 3: FITNESS -->
     <div id="tab-fitness" class="tab-panel">
-      <div class="alert-banner" id="fitnessAlertBanner">
-        <span id="fitnessAlertText"></span>
-      </div>
+      <div class="alert-banner" id="fitnessAlertBanner"><span id="fitnessAlertText"></span></div>
       <div class="alert-banner" id="restWeekBanner" style="background:var(--teal-bg); color:var(--teal-text); border-color:rgba(13,148,136,.3);">
         <span>🌴 Rest Week Active — Streak pause enabled in Settings.</span>
       </div>
@@ -795,8 +876,8 @@
         <div class="consequence-row">
           <div>
             <div class="card-label" style="color:#ccfbf1;" id="fitnessWeekLabel">This Week</div>
-            <div style="font-size:1.22rem; font-weight:800; margin-top:4px;" id="fitnessGoalDisplay"></div>
-            <div style="font-size:0.82rem; color:#ccfbf1; margin-top:4px;" id="fitnessConsequenceDisplay"></div>
+            <div style="font-size:1.2rem; font-weight:800; margin-top:4px;" id="fitnessGoalDisplay"></div>
+            <div style="font-size:0.82rem; color:#ccfbf1; margin-top:4px; overflow-wrap:anywhere;" id="fitnessConsequenceDisplay"></div>
           </div>
           <button class="btn-ghost" onclick="toggleSettings('fitnessDrawer')">⚙️ Goal & Dates</button>
         </div>
@@ -819,8 +900,8 @@
 
       <div class="summary-grid" id="fitnessSummaryGrid"></div>
 
-      <div class="card" style="margin-bottom:18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
-        <div>
+      <div class="card" style="margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div style="min-width:0; flex:1;">
           <div class="card-label">Unified Consequence Wheel</div>
           <div class="wheel-result" id="fitWheelResult">Spins from your unified dare pool</div>
         </div>
@@ -828,8 +909,12 @@
       </div>
 
       <div class="main-grid">
-        <div class="card">
-          <h2 class="section-title">Log Your Run</h2>
+        <div class="card form-sheet-card" id="sheet-fitness">
+          <div class="sheet-handle"></div>
+          <div class="form-card-head">
+            <h2 class="section-title">Log Your Run</h2>
+            <button type="button" class="form-card-close" onclick="closeFormSheets()">&times;</button>
+          </div>
           <form id="runForm">
             <div class="form-group"><label>Distance (km)</label><input type="number" id="runKm" step="0.1" min="0.1" placeholder="5.0" required>
               <div class="quick-amounts">
@@ -854,16 +939,16 @@
     <!-- TAB 4: UNIFIED CONSEQUENCES POOL -->
     <div id="tab-consequences" class="tab-panel">
       <div class="main-grid">
-        <div class="card">
-          <h2 class="section-title">Add to Shared Pool</h2>
-          <p style="font-size:0.8rem; color:var(--text-muted); margin-top:-6px;">Both Expense Game & Fitness spin wheels pull from this unified pool. No approval needed.</p>
+        <div class="card form-sheet-card" id="sheet-consequences">
+          <div class="sheet-handle"></div>
+          <div class="form-card-head">
+            <h2 class="section-title">Add to Shared Pool</h2>
+            <button type="button" class="form-card-close" onclick="closeFormSheets()">&times;</button>
+          </div>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-top:-4px;">Both Expense Game & Fitness wheels pull from this shared pool.</p>
           <form id="conForm">
-            <div class="form-group"><label>Tag (optional)</label>
-              <select id="conGame"><option value="Expense">Shared / Expense</option><option value="Fitness">Shared / Fitness</option></select>
-            </div>
-            <div class="form-group"><label>Consequence / Dare</label>
-              <input type="text" id="conText" placeholder="e.g., 50 jumping jacks / Treat coffee" required>
-            </div>
+            <div class="form-group"><label>Tag (optional)</label><select id="conGame"><option value="Expense">Shared / Expense</option><option value="Fitness">Shared / Fitness</option></select></div>
+            <div class="form-group"><label>Consequence / Dare</label><input type="text" id="conText" placeholder="e.g., 50 jumping jacks / Treat coffee" required></div>
             <button type="submit" class="btn-primary submit-guard" id="conSubmitBtn">Add to Shared Pool</button>
           </form>
         </div>
@@ -879,14 +964,14 @@
       <div class="summary-grid" id="tripSummaryGrid"></div>
       <div class="main-grid">
         <div class="card">
-          <h2 class="section-title">Add Itinerary / Booking</h2>
+          <h2 class="section-title">Itinerary / Bookings</h2>
           <form id="itinForm">
             <div class="form-group"><label>Date</label><input type="text" id="itinDate" placeholder="e.g., Dec 12"></div>
             <div class="form-group"><label>Booking / Activity</label><input type="text" id="itinItem" placeholder="e.g., Flights, Hotel" required></div>
             <div class="form-group"><label>Cost (₱)</label><input type="number" id="itinCost" step="0.01" min="0" value="0" required></div>
             <button type="submit" class="btn-primary submit-guard" id="itinSubmitBtn">Add to Trip Plan</button>
           </form>
-          <div id="itinList" class="mobile-list" style="margin-top:14px;"></div>
+          <div id="itinList" class="mobile-list" style="margin-top:14px; display:flex;"></div>
         </div>
 
         <div class="card">
@@ -898,27 +983,23 @@
             </div>
           </div>
           <div id="iouBalanceCard" class="iou-sticky-banner">All settled!</div>
-          <form id="iouForm">
-            <div class="form-row">
-              <div class="form-group"><label>Amount (₱)</label><input type="number" id="iouAmount" step="0.01" min="0.01" placeholder="400" required oninput="updateIouPreview()"></div>
-              <div class="form-group"><label>Paid By</label>
-                <select id="iouPaidBy" onchange="updateIouPreview()">
-                  <option value="Mark">Mark</option>
-                  <option value="Francis">Francis</option>
-                </select>
+          <div class="form-sheet-card" id="sheet-trip">
+            <div class="sheet-handle"></div>
+            <div class="form-card-head">
+              <h2 class="section-title">Log Expense / IOU</h2>
+              <button type="button" class="form-card-close" onclick="closeFormSheets()">&times;</button>
+            </div>
+            <form id="iouForm">
+              <div class="form-row">
+                <div class="form-group"><label>Amount (₱)</label><input type="number" id="iouAmount" step="0.01" min="0.01" placeholder="400" required oninput="updateIouPreview()"></div>
+                <div class="form-group"><label>Paid By</label><select id="iouPaidBy" onchange="updateIouPreview()"><option value="Mark">Mark</option><option value="Francis">Francis</option></select></div>
               </div>
-            </div>
-            <div class="form-group"><label>Type</label>
-              <select id="iouSplitType" onchange="updateIouPreview()">
-                <option value="SPLIT">50/50 Split</option>
-                <option value="LENT">Lent / Full Owe (100%)</option>
-                <option value="TREAT">Treat (Free)</option>
-              </select>
-            </div>
-            <div class="form-group"><label>Note / Item</label><input type="text" id="iouNote" placeholder="e.g., Grab, Dinner, Borrowed cash"></div>
-            <div id="iouPreview" class="iou-preview"></div>
-            <button type="submit" class="btn-primary btn-teal submit-guard" id="iouSubmitBtn">Log Expense / IOU</button>
-          </form>
+              <div class="form-group"><label>Type</label><select id="iouSplitType" onchange="updateIouPreview()"><option value="SPLIT">50/50 Split</option><option value="LENT">Lent / Full Owe (100%)</option><option value="TREAT">Treat (Free)</option></select></div>
+              <div class="form-group"><label>Note / Item</label><input type="text" id="iouNote" placeholder="e.g., Grab, Dinner, Borrowed cash"></div>
+              <div id="iouPreview" class="iou-preview"></div>
+              <button type="submit" class="btn-primary btn-teal submit-guard" id="iouSubmitBtn">Log Expense / IOU</button>
+            </form>
+          </div>
           <div class="filter-bar" style="margin-top:14px;">
             <input type="text" id="iouSearch" placeholder="Search IOU notes..." oninput="if(latestData) renderTrip(latestData.fund, latestData.itinerary, latestData.ious)">
             <div class="filter-pills">
@@ -927,7 +1008,7 @@
               <button type="button" class="fpill" data-f="mine" onclick="setFilter('iou','mine',this)">Paid by Me</button>
             </div>
           </div>
-          <div id="iouList" class="mobile-list" style="margin-top:8px;"></div>
+          <div id="iouList" class="mobile-list" style="margin-top:8px; display:flex;"></div>
         </div>
       </div>
     </div>
@@ -958,9 +1039,7 @@
               <div class="swatch" data-color="amber" style="background:#d97706;" onclick="pickAccent('amber')"></div>
             </div>
           </div>
-          <div class="form-group"><label>Font Vibe</label>
-            <select id="prefFont"><option value="modern">Modern</option><option value="playful">Playful</option><option value="mono">Mono</option></select>
-          </div>
+          <div class="form-group"><label>Font Vibe</label><select id="prefFont"><option value="modern">Modern</option><option value="playful">Playful</option><option value="mono">Mono</option></select></div>
           <div class="form-group"><label>Background Photo URL (optional)</label><input type="url" id="prefBgUrl" placeholder="https://..."></div>
           <div class="toggle-row"><span>Compact Card View</span><input type="checkbox" id="prefCompact"></div>
           <div class="toggle-row"><span>Hide .00 Decimals</span><input type="checkbox" id="prefHideDecimals"></div>
@@ -987,12 +1066,7 @@
       <details class="set-group">
         <summary>⚡ Behavior, Sounds & Tabs</summary>
         <div class="set-body">
-          <div class="form-group"><label>Default Tab</label>
-            <select id="prefDefaultTab">
-              <option value="fund">Vacation Fund</option><option value="game">Expense Game</option>
-              <option value="fitness">Fitness</option><option value="trip">Trip & IOU</option>
-            </select>
-          </div>
+          <div class="form-group"><label>Default Tab</label><select id="prefDefaultTab"><option value="fund">Vacation Fund</option><option value="game">Expense Game</option><option value="fitness">Fitness</option><option value="trip">Trip & IOU</option></select></div>
           <div class="form-group"><label>Quick Amounts (comma-separated)</label><input type="text" id="prefQuickAmounts" placeholder="500,1000,1500"></div>
           <div class="form-group"><label>Expense Categories (comma-separated)</label><input type="text" id="prefCategories" placeholder="Food,Coffee,Transport,Shopping,Other"></div>
           <div class="form-group">
@@ -1012,7 +1086,10 @@
         </div>
       </details>
 
-      <button class="btn-primary" style="margin-top:6px;" onclick="saveSettings()">Save Settings</button>
+      <div class="modal-actions">
+        <button type="button" class="pill-btn" style="padding:12px;" onclick="document.getElementById('settingsModal').classList.remove('open')">Cancel</button>
+        <button type="button" class="btn-primary" onclick="saveSettings()">Save</button>
+      </div>
     </div>
   </div>
 
@@ -1022,9 +1099,9 @@
       <div style="font-size:2rem; margin-bottom:8px;">🤝</div>
       <h2 class="section-title" style="margin-bottom:6px;">Settle All Open IOUs?</h2>
       <p style="font-size:0.86rem; color:var(--text-muted); margin:0 0 18px;" id="confirmModalDesc">This will mark all open shared expenses and loans as settled.</p>
-      <div style="display:flex; gap:10px;">
-        <button type="button" class="pill-btn" style="flex:1; padding:12px;" onclick="document.getElementById('confirmModal').classList.remove('open')">Cancel</button>
-        <button type="button" class="btn-primary btn-teal" style="flex:1;" id="confirmSettleBtn" onclick="executeSettleAll()">Yes, Settle All</button>
+      <div class="modal-actions">
+        <button type="button" class="pill-btn" style="padding:12px;" onclick="document.getElementById('confirmModal').classList.remove('open')">Cancel</button>
+        <button type="button" class="btn-primary btn-teal" id="confirmSettleBtn" onclick="executeSettleAll()">Yes, Settle</button>
       </div>
     </div>
   </div>
@@ -1065,7 +1142,10 @@
       <form id="changePinForm">
         <div class="form-group"><label>Current PIN</label><input type="password" inputmode="numeric" maxlength="6" id="oldPin" class="pin-input" required></div>
         <div class="form-group"><label>New 4–6 Digit PIN</label><input type="password" inputmode="numeric" maxlength="6" id="newPin" class="pin-input" required></div>
-        <button type="submit" class="btn-primary">Update PIN</button>
+        <div class="modal-actions">
+          <button type="button" class="pill-btn" style="padding:12px;" onclick="document.getElementById('pinModal').classList.remove('open')">Cancel</button>
+          <button type="submit" class="btn-primary">Update PIN</button>
+        </div>
       </form>
     </div>
   </div>
@@ -1106,10 +1186,46 @@
 
     let prefs = Object.assign({}, DEFAULT_PREFS, JSON.parse(localStorage.getItem('mf_prefs') || '{}'));
     let activeFilters = { fund: 'all', exp: 'all', iou: 'all' };
+    let currentTabName = 'fund';
 
     const displayName = (u) => u === 'Mark' ? (prefs.nickMark || 'Mark') : (u === 'Francis' ? (prefs.nickFrancis || 'Francis') : u);
     const youTag = (person) => person === currentUser ? '<span class="you-badge">You</span>' : '';
     const haptic = (ms = 12) => { if (navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} };
+
+    /* Bottom-Sheet Controls */
+    function openCurrentTabSheet() {
+      const sheet = document.getElementById('sheet-' + currentTabName);
+      if (!sheet) return;
+      haptic(12);
+      sheet.classList.add('sheet-open');
+      document.getElementById('sheetBackdrop').classList.add('open');
+    }
+    function closeFormSheets() {
+      document.querySelectorAll('.form-sheet-card.sheet-open').forEach(el => el.classList.remove('sheet-open'));
+      document.getElementById('sheetBackdrop').classList.remove('open');
+    }
+
+    function switchTabByName(tab) {
+      const btn = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
+      if (btn) switchTab(tab, btn);
+    }
+
+    /* Pull-to-Refresh */
+    let ptrStartY = 0, ptrPulling = false;
+    window.addEventListener('touchstart', e => {
+      if (window.scrollY === 0 && !document.querySelector('.modal-backdrop.open,.drawer-backdrop.open,.sheet-backdrop.open')) {
+        ptrStartY = e.touches[0].clientY; ptrPulling = true;
+      }
+    }, { passive: true });
+    window.addEventListener('touchend', e => {
+      if (!ptrPulling) return;
+      ptrPulling = false;
+      if (e.changedTouches[0].clientY - ptrStartY > 90 && window.scrollY === 0 && currentToken) {
+        const pill = document.getElementById('ptrPill');
+        pill.classList.add('show');
+        manualSync(() => pill.classList.remove('show'));
+      }
+    }, { passive: true });
 
     function setFilter(section, val, btn) {
       haptic(8);
@@ -1171,9 +1287,8 @@
       const splitType = document.getElementById('iouSplitType').value;
       if (!amt || amt <= 0) { box.classList.remove('show'); return; }
       const other = paidBy === 'Mark' ? 'Francis' : 'Mark';
-      if (splitType === 'TREAT') {
-        box.textContent = `🎁 Result: Treat by ${displayName(paidBy)} (no balance owed)`;
-      } else {
+      if (splitType === 'TREAT') box.textContent = `🎁 Result: Treat by ${displayName(paidBy)} (no balance owed)`;
+      else {
         const owed = splitType === 'LENT' ? amt : amt / 2;
         box.textContent = `Result: ${displayName(other)} owes ${displayName(paidBy)} ${formatPHP(owed)}`;
       }
@@ -1189,27 +1304,13 @@
     }
     setInterval(updateLastSyncedLabel, 60000);
 
-    function openSidebar() {
-      haptic(10);
-      document.getElementById('sidebar').classList.add('open');
-      document.getElementById('drawerBackdrop').classList.add('open');
-      updateSidebarStates();
-    }
-    function closeSidebar() {
-      document.getElementById('sidebar').classList.remove('open');
-      document.getElementById('drawerBackdrop').classList.remove('open');
-    }
-    // Swipe left to close sidebar
+    function openSidebar() { haptic(10); document.getElementById('sidebar').classList.add('open'); document.getElementById('drawerBackdrop').classList.add('open'); updateSidebarStates(); }
+    function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('drawerBackdrop').classList.remove('open'); }
     let touchStartX = 0;
     document.getElementById('sidebar').addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
     document.getElementById('sidebar').addEventListener('touchend', e => { if (touchStartX - e.changedTouches[0].clientX > 55) closeSidebar(); }, { passive: true });
-
-    // Escape key closes open modals or sidebar
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') {
-        closeSidebar();
-        document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
-      }
+      if (e.key === 'Escape') { closeSidebar(); closeFormSheets(); document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open')); }
     });
 
     function updateSidebarStates() {
@@ -1247,27 +1348,20 @@
       document.body.setAttribute('data-font', prefs.font || 'modern');
       document.body.classList.toggle('compact', !!prefs.compact);
       document.body.classList.toggle('amoled', !!prefs.amoled && document.body.classList.contains('dark'));
-
       const bg = document.getElementById('bgPhotoLayer');
       if (prefs.bgUrl) { bg.style.backgroundImage = `url('${prefs.bgUrl}')`; document.body.classList.add('has-bg'); }
       else { document.body.classList.remove('has-bg'); }
-
       document.getElementById('appTitle').textContent = prefs.tripTitle || 'FM 2027 Goal Tracker';
       document.getElementById('walletNumber').textContent = prefs.wallet || '0963-527-0412';
       const qb = document.getElementById('quoteBanner');
       if (prefs.quote) { qb.textContent = prefs.quote; qb.style.display = 'block'; } else { qb.style.display = 'none'; }
-
       const qRow = document.getElementById('quickAmountsRow');
       const amts = (prefs.quickAmounts || '500,1000,1500').split(',').map(s => Number(s.trim())).filter(n => n > 0);
       qRow.innerHTML = amts.map(n => `<button type="button" class="chip" onclick="document.getElementById('amount').value=${n}">₱${n.toLocaleString()}</button>`).join('');
-
       const catSel = document.getElementById('expCategory');
       const cats = (prefs.categories || 'Food,Coffee,Transport,Shopping,Other').split(',').map(s => s.trim()).filter(Boolean);
       catSel.innerHTML = cats.map(c => `<option>${c}</option>`).join('');
-
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.toggle('tab-hidden', (prefs.hiddenTabs || []).includes(btn.dataset.tab));
-      });
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('tab-hidden', (prefs.hiddenTabs || []).includes(btn.dataset.tab)));
       document.getElementById('restWeekBanner').classList.toggle('show', !!prefs.restWeek);
       updateCountdown();
       updateSidebarStates();
@@ -1292,17 +1386,11 @@
       document.getElementById('prefSounds').checked = !!prefs.sounds;
       document.getElementById('prefTravelMode').checked = !!prefs.travelMode;
       document.getElementById('prefRestWeek').checked = !!prefs.restWeek;
-      ['fund','game','fitness','consequences','trip','approvals'].forEach(t => {
-        document.getElementById('vis-' + t).checked = !(prefs.hiddenTabs || []).includes(t);
-      });
+      ['fund','game','fitness','consequences','trip','approvals'].forEach(t => document.getElementById('vis-' + t).checked = !(prefs.hiddenTabs || []).includes(t));
       document.getElementById('settingsModal').classList.add('open');
     }
 
-    function pickAccent(c) {
-      prefs.accent = c;
-      document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('active', s.dataset.color === c));
-      applyPrefs();
-    }
+    function pickAccent(c) { prefs.accent = c; document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('active', s.dataset.color === c)); applyPrefs(); }
 
     function saveSettings() {
       prefs.font = document.getElementById('prefFont').value;
@@ -1327,34 +1415,20 @@
       applyPrefs();
       if (latestData) applyAll(latestData);
       document.getElementById('settingsModal').classList.remove('open');
-      playSound('pop'); haptic(15);
-      showToast('Settings saved!');
+      playSound('pop'); haptic(15); showToast('Settings saved!');
     }
 
-    function togglePrivacy() {
-      haptic(10);
-      const on = document.body.classList.toggle('privacy-blur');
-      localStorage.setItem('mf_privacy', on ? '1' : '0');
-      updateSidebarStates();
-    }
+    function togglePrivacy() { haptic(10); const on = document.body.classList.toggle('privacy-blur'); localStorage.setItem('mf_privacy', on ? '1' : '0'); updateSidebarStates(); }
     if (localStorage.getItem('mf_privacy') === '1') document.body.classList.add('privacy-blur');
 
     async function callApi(action, ...args) {
-      const res = await fetch(API_URL, {
-        redirect: 'follow',
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action, args })
-      });
+      const res = await fetch(API_URL, { redirect: 'follow', method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, args }) });
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || 'Server error');
       return json.data;
     }
 
-    const formatPHP = (num) => {
-      const d = prefs.hideDecimals ? 0 : 2;
-      return '₱' + Number(num).toLocaleString('en-PH', { minimumFractionDigits: d, maximumFractionDigits: d });
-    };
+    const formatPHP = (num) => { const d = prefs.hideDecimals ? 0 : 2; return '₱' + Number(num).toLocaleString('en-PH', { minimumFractionDigits: d, maximumFractionDigits: d }); };
     const formatKm = (num) => Number(num).toFixed(1) + ' km';
     const getAvatarClass = (n) => n === 'Mark' ? 'avatar-mark' : 'avatar-francis';
     const getAvatarText = (n) => (latestData?.avatars?.[n]) || (n ? n.charAt(0).toUpperCase() : '?');
@@ -1364,40 +1438,28 @@
     let savingsChartObj = null, categoryChartObj = null, toastTimer = null;
 
     if (localStorage.getItem('mf_dark') === '1') document.body.classList.add('dark');
-    function toggleDark() {
-      haptic(10);
-      document.body.classList.toggle('dark');
-      localStorage.setItem('mf_dark', document.body.classList.contains('dark') ? '1' : '0');
-      applyPrefs();
-    }
+    function toggleDark() { haptic(10); document.body.classList.toggle('dark'); localStorage.setItem('mf_dark', document.body.classList.contains('dark') ? '1' : '0'); applyPrefs(); }
+    function setSyncing(isSyncing) { document.getElementById('syncIndicator').classList.toggle('active', isSyncing); document.getElementById('syncIcon').classList.toggle('spinning', isSyncing); }
 
-    function setSyncing(isSyncing) {
-      document.getElementById('syncIndicator').classList.toggle('active', isSyncing);
-      document.getElementById('syncIcon').classList.toggle('spinning', isSyncing);
-    }
-
-    function manualSync() {
-      if (!currentToken) return;
-      haptic(12);
-      setSyncing(true);
+    function manualSync(cb) {
+      if (!currentToken) { if (cb) cb(); return; }
+      haptic(12); setSyncing(true);
       callApi('getAllData', currentToken)
         .then(all => { applyAll(all, true); showToast('Synced!'); playSound('pop'); })
         .catch(err => showToast(err.message, true))
-        .finally(() => setSyncing(false));
+        .finally(() => { setSyncing(false); if (cb) cb(); });
     }
 
     function copyWalletNumber() {
       const num = document.getElementById('walletNumber').textContent.trim();
       navigator.clipboard.writeText(num).then(() => { playSound('pop'); haptic(12); showToast('Number copied!'); }).catch(() => showToast('Could not copy', true));
     }
-
     function copyFundSummary() {
       if (!latestData?.fund) return;
       const f = latestData.fund, pct = Math.min(100, Math.round((f.totalBalance / f.goal) * 100));
       const text = `✈️ ${prefs.tripTitle || 'FM 2027 Goal Tracker'}\nTotal: ${formatPHP(f.totalBalance)} / ${formatPHP(f.goal)} (${pct}%)\n${displayName('Mark')}: ${formatPHP(f.balances.Mark || 0)}\n${displayName('Francis')}: ${formatPHP(f.balances.Francis || 0)}`;
       navigator.clipboard.writeText(text).then(() => showToast('Fund summary copied!')).catch(() => showToast('Could not copy', true));
     }
-
     function copyIouSummary() {
       if (!latestData?.ious) return;
       const bal = latestData.ious.markOwesFrancis;
@@ -1447,7 +1509,7 @@
           const pick = list[Math.floor(Math.random() * list.length)];
           out.textContent = '🎉 ' + pick;
           document.getElementById(game === 'Fitness' ? 'settingFitConsequence' : 'settingConsequence').value = pick;
-          playSound('win'); haptic([20, 40, 20]); fireConfetti();
+          playSound('win'); haptic([20,40,20]); fireConfetti();
         }
       }, 70);
     }
@@ -1494,13 +1556,11 @@
       if (!latestData?.wrapped) return;
       const w = latestData.wrapped, f = latestData.fund, g = latestData.game, fit = latestData.fitness, ious = latestData.ious;
       document.getElementById('wrappedContent').innerHTML = `
-        <div class="tx-item"><span>🏆 Best Savings Month</span><strong>${w.bestMonth}</strong></div>
-        <div class="tx-item"><span>💸 Current Top Spender</span><strong>${displayName(w.biggestSpender)}</strong></div>
-        <div class="tx-item"><span>🔥 Top Running Streak</span><strong>${w.topRunner}</strong></div>
-        <div class="tx-item"><span>🎲 Rounds Completed</span><strong>${w.roundsPlayed}</strong></div>`;
-
-      const mKm = fit.allTimeKm?.Mark || fit.totals.Mark || 0;
-      const fKm = fit.allTimeKm?.Francis || fit.totals.Francis || 0;
+        <div class="tx-item"><div class="tx-main"><span>🏆 Best Savings Month</span><strong>${w.bestMonth}</strong></div></div>
+        <div class="tx-item"><div class="tx-main"><span>💸 Current Top Spender</span><strong>${displayName(w.biggestSpender)}</strong></div></div>
+        <div class="tx-item"><div class="tx-main"><span>🔥 Top Running Streak</span><strong>${w.topRunner}</strong></div></div>
+        <div class="tx-item"><div class="tx-main"><span>🎲 Rounds Completed</span><strong>${w.roundsPlayed}</strong></div></div>`;
+      const mKm = fit.allTimeKm?.Mark || fit.totals.Mark || 0, fKm = fit.allTimeKm?.Francis || fit.totals.Francis || 0;
       document.getElementById('h2hTable').innerHTML = `
         <thead><tr><th>Stat</th><th>${displayName('Mark')}</th><th>${displayName('Francis')}</th></tr></thead>
         <tbody>
@@ -1508,7 +1568,6 @@
           <tr><td>Total KM Run</td><td>${formatKm(mKm)}</td><td>${formatKm(fKm)}</td></tr>
           <tr><td>Game Wins</td><td>${g.wins?.Mark || 0}</td><td>${g.wins?.Francis || 0}</td></tr>
         </tbody>`;
-
       const maxStreak = Math.max(fit.streaks?.Mark || 0, fit.streaks?.Francis || 0);
       const trophies = [
         { ok: f.totalBalance >= 5000, label: '💵 First ₱5k Saved' },
@@ -1528,7 +1587,6 @@
       document.getElementById('pickFrancis').classList.toggle('selected', name === 'Francis');
       updateAuthUI();
     }
-
     function updateAuthUI() {
       const isReg = !!authStatus.registered[selectedUser];
       document.getElementById('pinLabel').textContent = isReg ? `Enter ${selectedUser}'s PIN` : `Create a 4–6 digit PIN for ${selectedUser}`;
@@ -1536,7 +1594,6 @@
       document.getElementById('authSubmitBtn').textContent = isReg ? 'Sign In' : 'Create Account & Sign In';
       document.getElementById('authHint').textContent = isReg ? 'Signed in actions are stamped with your name.' : 'Choose a 4–6 digit PIN you will remember.';
     }
-
     function updateCountdown() {
       const now = new Date();
       let target = prefs.tripDate ? new Date(prefs.tripDate + 'T00:00:00') : new Date(now.getFullYear(), 11, 1);
@@ -1552,23 +1609,16 @@
       const savedToken = localStorage.getItem('mf_session_token');
       const savedUser = localStorage.getItem('mf_username');
       const cachedRaw = localStorage.getItem('mf_cached_data');
-
       if (savedToken && savedUser) {
-        currentUser = savedUser;
-        currentToken = savedToken;
+        currentUser = savedUser; currentToken = savedToken;
         document.getElementById('authScreen').style.display = 'none';
         document.getElementById('mainApp').style.display = 'block';
         document.getElementById('activeUserBadge').textContent = displayName(savedUser);
         document.getElementById('iouPaidBy').value = savedUser;
-        updateSidebarStates();
-        updateLastSyncedLabel();
-
+        updateSidebarStates(); updateLastSyncedLabel();
         const openTab = prefs.travelMode ? 'trip' : (prefs.defaultTab || 'fund');
-        const targetBtn = document.querySelector(`.tab-btn[data-tab="${openTab}"]`);
-        if (targetBtn) switchTab(openTab, targetBtn);
-
+        switchTabByName(openTab);
         if (cachedRaw) { try { applyAll(JSON.parse(cachedRaw)); } catch (e) {} }
-
         setSyncing(true);
         callApi('getAllData', savedToken)
           .then(all => applyAll(all, true))
@@ -1576,10 +1626,7 @@
           .finally(() => setSyncing(false));
         return;
       }
-
-      callApi('getAuthStatus')
-        .then(status => { authStatus = status; updateAuthUI(); })
-        .catch(err => showToast(err.message, true));
+      callApi('getAuthStatus').then(status => { authStatus = status; updateAuthUI(); }).catch(err => showToast(err.message, true));
     })();
 
     document.getElementById('authForm').addEventListener('submit', e => {
@@ -1588,35 +1635,26 @@
       btn.disabled = true;
       if (!isReg) {
         if (pin !== document.getElementById('confirmPinInput').value.trim()) { showToast('PINs do not match.', true); btn.disabled = false; return; }
-        callApi('registerAccount', selectedUser, pin)
-          .then(res => { authStatus.registered[selectedUser] = true; enterApp(res.username, res.token); btn.disabled = false; })
-          .catch(err => { showToast(err.message, true); btn.disabled = false; });
+        callApi('registerAccount', selectedUser, pin).then(res => { authStatus.registered[selectedUser] = true; enterApp(res.username, res.token); btn.disabled = false; }).catch(err => { showToast(err.message, true); btn.disabled = false; });
       } else {
-        callApi('loginAccount', selectedUser, pin)
-          .then(res => { enterApp(res.username, res.token); btn.disabled = false; })
-          .catch(err => { showToast(err.message, true); btn.disabled = false; });
+        callApi('loginAccount', selectedUser, pin).then(res => { enterApp(res.username, res.token); btn.disabled = false; }).catch(err => { showToast(err.message, true); btn.disabled = false; });
       }
     });
 
     function enterApp(user, token) {
       currentUser = user; currentToken = token;
-      localStorage.setItem('mf_session_token', token);
-      localStorage.setItem('mf_username', user);
+      localStorage.setItem('mf_session_token', token); localStorage.setItem('mf_username', user);
       document.getElementById('authScreen').style.display = 'none';
       document.getElementById('mainApp').style.display = 'block';
       document.getElementById('activeUserBadge').textContent = displayName(user);
       document.getElementById('iouPaidBy').value = user;
       document.getElementById('pinInput').value = ''; document.getElementById('confirmPinInput').value = '';
-      updateSidebarStates();
-      refreshAll();
+      updateSidebarStates(); refreshAll();
     }
 
     function logout() {
       const tok = currentToken; currentUser = null; currentToken = null;
-      localStorage.removeItem('mf_session_token');
-      localStorage.removeItem('mf_username');
-      localStorage.removeItem('mf_cached_data');
-      localStorage.removeItem('mf_last_synced');
+      localStorage.removeItem('mf_session_token'); localStorage.removeItem('mf_username'); localStorage.removeItem('mf_cached_data'); localStorage.removeItem('mf_last_synced');
       if (tok) callApi('logoutSession', tok).catch(() => {});
       document.getElementById('mainApp').style.display = 'none';
       document.getElementById('authScreen').style.display = 'flex';
@@ -1632,18 +1670,18 @@
 
     function switchTab(tab, btn) {
       haptic(8);
+      currentTabName = tab;
+      closeFormSheets();
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('tab-' + tab).classList.add('active');
       if (btn) btn.classList.add('active');
+      const fab = document.getElementById('fabBtn');
+      if (fab) fab.classList.toggle('hidden-fab', !document.getElementById('sheet-' + tab));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function toggleSettings(id, forceOpen) {
-      const el = document.getElementById(id);
-      if (forceOpen === true) el.classList.add('open'); else el.classList.toggle('open');
-    }
-
+    function toggleSettings(id, forceOpen) { const el = document.getElementById(id); if (forceOpen === true) el.classList.add('open'); else el.classList.toggle('open'); }
     function requestVoid(sheetName, rowIndex, label) {
       callApi('createApprovalRequest', currentToken, 'VOID_ROW', `Void/delete: ${label}`, { sheetName, rowIndex })
         .then(res => { renderApprovals(res.approvals); showToast('Void request sent!'); })
@@ -1652,15 +1690,18 @@
 
     function applyAll(all, isLive = false) {
       latestData = all;
-      try {
-        localStorage.setItem('mf_cached_data', JSON.stringify(all));
-        if (isLive) localStorage.setItem('mf_last_synced', String(Date.now()));
-      } catch (e) {}
+      try { localStorage.setItem('mf_cached_data', JSON.stringify(all)); if (isLive) localStorage.setItem('mf_last_synced', String(Date.now())); } catch (e) {}
       updateLastSyncedLabel();
-      if (currentUser) {
-        document.getElementById('activeUserBadge').textContent = displayName(currentUser);
-        updateSidebarStates();
-      }
+      if (currentUser) { document.getElementById('activeUserBadge').textContent = displayName(currentUser); updateSidebarStates(); }
+
+      // Update Mini-Summary Strip on Fund Tab
+      const gap = Math.abs((all.game.totals.Mark || 0) - (all.game.totals.Francis || 0));
+      document.getElementById('miniGameVal').textContent = formatPHP(gap);
+      const myKm = all.fitness.totals[currentUser] || 0;
+      document.getElementById('miniRunVal').textContent = `${myKm.toFixed(1)} / ${all.fitness.goal} km`;
+      const bal = all.ious.markOwesFrancis || 0;
+      document.getElementById('miniIouVal').textContent = bal === 0 ? 'Settled 🎉' : formatPHP(Math.abs(bal));
+
       renderFund(all.fund);
       renderGame(all.game, all.fitness.shields);
       renderFitness(all.fitness);
@@ -1671,10 +1712,7 @@
 
     function refreshAll() {
       setSyncing(true);
-      callApi('getAllData', currentToken)
-        .then(all => applyAll(all, true))
-        .catch(err => { showToast(err.message, true); logout(); })
-        .finally(() => setSyncing(false));
+      callApi('getAllData', currentToken).then(all => applyAll(all, true)).catch(err => { showToast(err.message, true); logout(); }).finally(() => setSyncing(false));
     }
 
     /* ==================== RENDERERS ==================== */
@@ -1686,7 +1724,6 @@
       const paceHtml = paceDiff >= 0
         ? `<span class="pace-pill">✓ ${paceDiff === 0 ? 'Right on pace' : formatPHP(paceDiff) + ' ahead of pace'}</span>`
         : `<span class="pace-pill behind">⚠ ${formatPHP(Math.abs(paceDiff))} behind pace</span>`;
-
       let html = `<div class="card card-hero"><div class="card-label">Total Combined Fund</div><div class="card-value">${formatPHP(data.totalBalance)}</div><div class="progress-wrap"><div class="progress-bar" style="width:${pct}%; background:#34d399;"></div></div><div class="progress-meta"><span>${pct}% of ${formatPHP(data.goal)}</span><span>${pct >= 100 ? 'Goal hit!' : formatPHP(data.goal - data.totalBalance) + ' left'}</span></div>${paceHtml}</div>`;
       ['Mark', 'Francis'].forEach(p => {
         const b = data.balances[p] || 0, pPct = Math.min(100, Math.round((b / perGoal) * 100));
@@ -1696,23 +1733,15 @@
 
       const perks = [{ amt: 5000, label: '🍜 Airport Food' }, { amt: 12000, label: '🎫 Flights Covered' }, { amt: 18000, label: '🏨 Hotel Unlocked' }, { amt: data.goal, label: '🌴 Full Trip Paid!' }];
       document.getElementById('perksBar').innerHTML = perks.map(pk => `<div class="perk-chip ${data.totalBalance >= pk.amt ? 'unlocked' : ''}">${pk.label} • ${formatPHP(pk.amt)}</div>`).join('');
-
       document.getElementById('payoutChecklist').innerHTML = (data.checklist || []).map(c =>
         `<div class="chk-cell"><strong>${c.month}</strong><div class="${c.markPaid >= 500 ? 'chk-ok' : ''}">M:${c.markPaid >= 1000 ? '✓✓' : (c.markPaid >= 500 ? '✓' : '·')}</div><div class="${c.francisPaid >= 500 ? 'chk-ok' : ''}">F:${c.francisPaid >= 1000 ? '✓✓' : (c.francisPaid >= 500 ? '✓' : '·')}</div></div>`
       ).join('');
-
       if (window.Chart) {
         const ctx = document.getElementById('savingsChart').getContext('2d');
         if (savingsChartObj) savingsChartObj.destroy();
         savingsChartObj = new Chart(ctx, {
           type: 'bar',
-          data: {
-            labels: (data.checklist || []).map(c => c.month),
-            datasets: [
-              { label: displayName('Mark'), data: (data.checklist || []).map(c => c.markPaid), backgroundColor: '#6366f1', borderRadius: 6 },
-              { label: displayName('Francis'), data: (data.checklist || []).map(c => c.francisPaid), backgroundColor: '#f59e0b', borderRadius: 6 }
-            ]
-          },
+          data: { labels: (data.checklist || []).map(c => c.month), datasets: [{ label: displayName('Mark'), data: (data.checklist || []).map(c => c.markPaid), backgroundColor: '#6366f1', borderRadius: 6 }, { label: displayName('Francis'), data: (data.checklist || []).map(c => c.francisPaid), backgroundColor: '#f59e0b', borderRadius: 6 }] },
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
         });
       }
@@ -1724,16 +1753,15 @@
         if (q && !(tx.note + ' ' + tx.person + ' ' + tx.date + ' ' + tx.type).toLowerCase().includes(q)) return false;
         return true;
       });
-
       const tb = document.getElementById('txTableBody'), ml = document.getElementById('txMobileList');
       tb.innerHTML = ''; ml.innerHTML = '';
-      if (!filtered.length) { ml.innerHTML = '<div class="empty-state">No matching transactions.</div>'; return; }
+      if (!filtered.length) { ml.innerHTML = '<div class="empty-state">No matching transactions. Tap + to add one.</div>'; return; }
       filtered.forEach(tx => {
         const isNeg = tx.type === 'Withdrawal', cls = isNeg ? 'amt-neg' : 'amt-pos', s = isNeg ? '-' : '+';
         const mineCls = tx.person === currentUser ? 'is-mine' : '';
-        const flag = `<button class="flag-btn" onclick="requestVoid('Transactions',${tx.rowIndex},'${tx.person} ${s}₱${tx.amount}')">Flag</button>`;
+        const flag = `<button class="flag-btn" onclick="event.stopPropagation();requestVoid('Transactions',${tx.rowIndex},'${tx.person} ${s}₱${tx.amount}')">Flag / Void</button>`;
         tb.innerHTML += `<tr><td>${tx.date}</td><td>${displayName(tx.person)}${youTag(tx.person)}</td><td>${tx.note || tx.type} ${flag}</td><td><span class="amount-pill ${cls}">${s}${formatPHP(tx.amount)}</span></td></tr>`;
-        ml.innerHTML += `<div class="tx-item ${mineCls}"><div class="tx-left"><span class="avatar ${getAvatarClass(tx.person)}">${getAvatarText(tx.person)}</span><div><div class="tx-title">${displayName(tx.person)}${youTag(tx.person)} ${flag}</div><div class="tx-meta">${tx.note || tx.type} • ${tx.date}</div></div></div><span class="amount-pill ${cls}">${s}${formatPHP(tx.amount)}</span></div>`;
+        ml.innerHTML += `<div class="tx-item ${mineCls}" onclick="this.classList.toggle('expanded')"><div class="tx-main"><div class="tx-left"><span class="avatar ${getAvatarClass(tx.person)}">${getAvatarText(tx.person)}</span><div><div class="tx-title">${displayName(tx.person)}${youTag(tx.person)}</div><div class="tx-meta">${tx.note || tx.type} • ${tx.date}</div></div></div><span class="amount-pill ${cls}">${s}${formatPHP(tx.amount)}</span></div><div class="tx-actions">${flag}</div></div>`;
       });
     }
 
@@ -1764,11 +1792,7 @@
         const cats = Object.keys(data.categories || {}), vals = Object.values(data.categories || {});
         const ctx = document.getElementById('categoryChart').getContext('2d');
         if (categoryChartObj) categoryChartObj.destroy();
-        categoryChartObj = new Chart(ctx, {
-          type: 'doughnut',
-          data: { labels: cats.length ? cats : ['No expenses'], datasets: [{ data: vals.length ? vals : [1], backgroundColor: ['#6366f1','#f59e0b','#10b981','#ef4444','#64748b'], borderWidth: 0 }] },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
-        });
+        categoryChartObj = new Chart(ctx, { type: 'doughnut', data: { labels: cats.length ? cats : ['No expenses'], datasets: [{ data: vals.length ? vals : [1], backgroundColor: ['#6366f1','#f59e0b','#10b981','#ef4444','#64748b'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } } });
       }
 
       const q = (document.getElementById('expSearch')?.value || '').trim().toLowerCase();
@@ -1778,23 +1802,21 @@
         if (q && !(ex.note + ' ' + ex.category + ' ' + ex.person + ' ' + ex.date).toLowerCase().includes(q)) return false;
         return true;
       });
-
       const tb = document.getElementById('expTableBody'), ml = document.getElementById('expMobileList');
       tb.innerHTML = ''; ml.innerHTML = '';
-      if (!filtered.length) { ml.innerHTML = '<div class="empty-state">No matching expenses in this window.</div>'; }
+      if (!filtered.length) { ml.innerHTML = '<div class="empty-state">No matching expenses. Tap + to add one.</div>'; }
       else {
         filtered.forEach(ex => {
           const badge = renderAIBadge(ex.aiStatus, ex.aiNote);
-          const link = ex.proofUrl ? `<a class="proof-link" href="${ex.proofUrl}" target="_blank">Receipt</a>` : '';
-          const flag = `<button class="flag-btn" onclick="requestVoid('Expenses',${ex.rowIndex},'${ex.person} ₱${ex.amount}')">Flag</button>`;
+          const link = ex.proofUrl ? `<a class="flag-btn" href="${ex.proofUrl}" target="_blank" onclick="event.stopPropagation()">View Receipt</a>` : '';
+          const flag = `<button class="flag-btn" onclick="event.stopPropagation();requestVoid('Expenses',${ex.rowIndex},'${ex.person} ₱${ex.amount}')">Flag / Void</button>`;
           const cat = `<span class="cat-tag">${ex.category || 'Other'}</span>`;
           const mineCls = ex.person === currentUser ? 'is-mine' : '';
           const ts = ex.uploadedAt || ex.date;
-          tb.innerHTML += `<tr><td>${ts}</td><td>${displayName(ex.person)}${youTag(ex.person)}</td><td>${ex.note || 'Expense'} ${cat}${badge}${link}${flag}</td><td><span class="amount-pill amt-neutral">${formatPHP(ex.amount)}</span></td></tr>`;
-          ml.innerHTML += `<div class="tx-item ${mineCls}"><div class="tx-left"><span class="avatar ${getAvatarClass(ex.person)}">${getAvatarText(ex.person)}</span><div><div class="tx-title">${ex.note || 'Expense'} ${cat}${badge}</div><div class="tx-meta">${displayName(ex.person)}${youTag(ex.person)} • ${ts}${link}${flag}</div></div></div><span class="amount-pill amt-neutral">${formatPHP(ex.amount)}</span></div>`;
+          tb.innerHTML += `<tr><td>${ts}</td><td>${displayName(ex.person)}${youTag(ex.person)}</td><td>${ex.note || 'Expense'} ${cat}${badge} ${link} ${flag}</td><td><span class="amount-pill amt-neutral">${formatPHP(ex.amount)}</span></td></tr>`;
+          ml.innerHTML += `<div class="tx-item ${mineCls}" onclick="this.classList.toggle('expanded')"><div class="tx-main"><div class="tx-left"><span class="avatar ${getAvatarClass(ex.person)}">${getAvatarText(ex.person)}</span><div><div class="tx-title">${ex.note || 'Expense'} ${cat}${badge}</div><div class="tx-meta">${displayName(ex.person)}${youTag(ex.person)} • ${ts}</div></div></div><span class="amount-pill amt-neutral">${formatPHP(ex.amount)}</span></div><div class="tx-actions">${link}${flag}</div></div>`;
         });
       }
-
       document.getElementById('historyTableBody').innerHTML = (data.history || []).length
         ? data.history.map(h => `<tr><td>#${h.round}</td><td>${displayName(h.winner)}</td><td>${displayName(h.loser)}</td><td>${formatPHP(h.gap)}</td><td>${h.consequence}</td><td>${h.endedAt}</td></tr>`).join('')
         : '<tr><td colspan="6" class="empty-state">No completed rounds yet.</td></tr>';
@@ -1809,7 +1831,6 @@
       document.getElementById('settingFitConsequence').value = data.consequence;
       document.getElementById('settingFitStart').value = data.startAt || '';
       document.getElementById('settingFitEnd').value = data.endAt || '';
-
       document.getElementById('fitnessAlertBanner').classList.toggle('show', !!data.owedBy && !prefs.restWeek);
       if (data.owedBy) document.getElementById('fitnessAlertText').textContent = `${data.owedBy} missed last week's (${data.owedWeek}) goal! Consequence: ${data.consequence}`;
 
@@ -1824,22 +1845,22 @@
 
       const tb = document.getElementById('runTableBody'), ml = document.getElementById('runMobileList');
       tb.innerHTML = ''; ml.innerHTML = '';
-      if (!data.runs.length) { ml.innerHTML = '<div class="empty-state">No runs yet in this window — log your first run.</div>'; return; }
+      if (!data.runs.length) { ml.innerHTML = '<div class="empty-state">No runs yet — tap + to log your first run.</div>'; return; }
       data.runs.forEach(r => {
         const badge = renderAIBadge(r.aiStatus, r.aiNote);
-        const link = r.proofUrl ? `<a class="proof-link" href="${r.proofUrl}" target="_blank">Proof</a>` : '';
-        const flag = `<button class="flag-btn" onclick="requestVoid('Runs',${r.rowIndex},'${r.person} ${r.km}km')">Flag</button>`;
+        const link = r.proofUrl ? `<a class="flag-btn" href="${r.proofUrl}" target="_blank" onclick="event.stopPropagation()">View Proof</a>` : '';
+        const flag = `<button class="flag-btn" onclick="event.stopPropagation();requestVoid('Runs',${r.rowIndex},'${r.person} ${r.km}km')">Flag / Void</button>`;
         const mineCls = r.person === currentUser ? 'is-mine' : '';
         const ts = r.uploadedAt || r.date;
-        tb.innerHTML += `<tr><td>${ts}</td><td>${displayName(r.person)}${youTag(r.person)}</td><td>${r.note || 'Run'} ${badge}${link}${flag}</td><td><span class="amount-pill amt-teal">${formatKm(r.km)}</span></td></tr>`;
-        ml.innerHTML += `<div class="tx-item ${mineCls}"><div class="tx-left"><span class="avatar ${getAvatarClass(r.person)}">${getAvatarText(r.person)}</span><div><div class="tx-title">${r.note || 'Run'} ${badge}</div><div class="tx-meta">${displayName(r.person)}${youTag(r.person)} • ${ts}${link}${flag}</div></div></div><span class="amount-pill amt-teal">${formatKm(r.km)}</span></div>`;
+        tb.innerHTML += `<tr><td>${ts}</td><td>${displayName(r.person)}${youTag(r.person)}</td><td>${r.note || 'Run'} ${badge} ${link} ${flag}</td><td><span class="amount-pill amt-teal">${formatKm(r.km)}</span></td></tr>`;
+        ml.innerHTML += `<div class="tx-item ${mineCls}" onclick="this.classList.toggle('expanded')"><div class="tx-main"><div class="tx-left"><span class="avatar ${getAvatarClass(r.person)}">${getAvatarText(r.person)}</span><div><div class="tx-title">${r.note || 'Run'} ${badge}</div><div class="tx-meta">${displayName(r.person)}${youTag(r.person)} • ${ts}</div></div></div><span class="amount-pill amt-teal">${formatKm(r.km)}</span></div><div class="tx-actions">${link}${flag}</div></div>`;
       });
     }
 
     function renderConsequences(data) {
       document.getElementById('consequencesList').innerHTML = (data.items || []).length
-        ? data.items.map(c => `<div class="tx-item"><div><div class="tx-title">${c.text}</div><div class="tx-meta">Shared pool • added by ${displayName(c.addedBy)}${youTag(c.addedBy)}</div></div><button class="flag-btn" onclick="delConsequence(${c.rowIndex})">Delete</button></div>`).join('')
-        : '<div class="empty-state">No custom consequences added yet. Add one on the left!</div>';
+        ? data.items.map(c => `<div class="tx-item" onclick="this.classList.toggle('expanded')"><div class="tx-main"><div><div class="tx-title">${c.text}</div><div class="tx-meta">Shared pool • added by ${displayName(c.addedBy)}${youTag(c.addedBy)}</div></div></div><div class="tx-actions"><button class="flag-btn" onclick="event.stopPropagation();delConsequence(${c.rowIndex})">Delete</button></div></div>`).join('')
+        : '<div class="empty-state">No custom consequences added yet. Tap + to add one.</div>';
     }
 
     function renderTrip(fund, itin, ious) {
@@ -1849,13 +1870,12 @@
         <div class="card"><div class="card-label">Booked / Planned</div><div class="card-value">${formatPHP(itin.totalCost)}</div></div>
         <div class="card"><div class="card-label">Remaining Pocket Money</div><div class="card-value" style="color:${pocket >= 0 ? 'var(--emerald-text)' : 'var(--rose-text)'};">${formatPHP(pocket)}</div></div>`;
       document.getElementById('itinList').innerHTML = itin.items.length
-        ? itin.items.map(it => `<div class="tx-item"><div><div class="tx-title">${it.item}</div><div class="tx-meta">${it.date} • by ${displayName(it.addedBy)}${youTag(it.addedBy)}</div></div><span class="amount-pill amt-neutral">${formatPHP(it.cost)}</span></div>`).join('')
+        ? itin.items.map(it => `<div class="tx-item"><div class="tx-main"><div><div class="tx-title">${it.item}</div><div class="tx-meta">${it.date} • by ${displayName(it.addedBy)}${youTag(it.addedBy)}</div></div><span class="amount-pill amt-neutral">${formatPHP(it.cost)}</span></div></div>`).join('')
         : '<div class="empty-state">No bookings added yet.</div>';
       const bal = ious.markOwesFrancis;
       document.getElementById('iouBalanceCard').textContent = bal === 0 ? 'All settled up! 🎉' : (bal > 0 ? `${displayName('Mark')} owes ${displayName('Francis')} ${formatPHP(bal)}` : `${displayName('Francis')} owes ${displayName('Mark')} ${formatPHP(Math.abs(bal))}`);
       const hasOpen = ious.items.some(io => io.status === 'OPEN' && io.splitType !== 'TREAT');
       document.getElementById('settleAllBtn').style.display = hasOpen ? 'inline-block' : 'none';
-
       const q = (document.getElementById('iouSearch')?.value || '').trim().toLowerCase();
       const filtered = (ious.items || []).filter(io => {
         if (activeFilters.iou === 'open' && (io.status !== 'OPEN' || io.splitType === 'TREAT')) return false;
@@ -1863,20 +1883,16 @@
         if (q && !(io.note + ' ' + io.paidBy + ' ' + io.date).toLowerCase().includes(q)) return false;
         return true;
       });
-
       document.getElementById('iouList').innerHTML = filtered.length
         ? filtered.map(io => {
             const tagMap = { SPLIT: '50/50', LENT: 'Lent 100%', TREAT: 'Treat' };
             const tag = `<span class="cat-tag">${tagMap[io.splitType] || '50/50'}</span>`;
             const mineCls = io.paidBy === currentUser ? 'is-mine' : '';
-            const action = io.splitType === 'TREAT'
-              ? '<span class="amount-pill amt-neutral">Free</span>'
-              : (io.status === 'OPEN'
-                  ? `<button class="pill-btn" onclick="settleIou(${io.rowIndex})">Settle</button>`
-                  : '<span class="amount-pill amt-pos">Settled</span>');
-            return `<div class="tx-item ${mineCls}"><div><div class="tx-title">${io.note} ${tag}</div><div class="tx-meta">${displayName(io.paidBy)}${youTag(io.paidBy)} paid ${formatPHP(io.amount)} • ${io.date}</div></div>${action}</div>`;
+            const action = io.splitType === 'TREAT' ? '<span class="amount-pill amt-neutral">Free</span>'
+              : (io.status === 'OPEN' ? `<button class="pill-btn" onclick="settleIou(${io.rowIndex})">Settle</button>` : '<span class="amount-pill amt-pos">Settled</span>');
+            return `<div class="tx-item ${mineCls}"><div class="tx-main"><div><div class="tx-title">${io.note} ${tag}</div><div class="tx-meta">${displayName(io.paidBy)}${youTag(io.paidBy)} paid ${formatPHP(io.amount)} • ${io.date}</div></div>${action}</div></div>`;
           }).join('')
-        : '<div class="empty-state">No matching IOUs.</div>';
+        : '<div class="empty-state">No matching IOUs. Tap + to add one.</div>';
     }
 
     function renderApprovals(list) {
@@ -1884,7 +1900,7 @@
       badge.style.display = list.length ? 'flex' : 'none'; badge.textContent = list.length;
       document.getElementById('approvalsList').innerHTML = list.length ? list.map(req => {
         const isMine = req.requestedBy === currentUser;
-        return `<div class="tx-item ${isMine ? 'is-mine' : ''}" style="flex-wrap:wrap;"><div><div class="tx-title">${req.summary}</div><div class="tx-meta">Requested by ${displayName(req.requestedBy)}${youTag(req.requestedBy)} • ${req.createdAt}</div></div><div style="display:flex; gap:8px;">${isMine ? '<span class="amount-pill amt-neutral">Waiting for partner</span>' : `<button class="btn-approve" onclick="handleDecision('${req.id}','APPROVE')">Approve</button><button class="btn-reject" onclick="handleDecision('${req.id}','REJECT')">Reject</button>`}</div></div>`;
+        return `<div class="tx-item ${isMine ? 'is-mine' : ''}"><div class="tx-main"><div><div class="tx-title">${req.summary}</div><div class="tx-meta">Requested by ${displayName(req.requestedBy)}${youTag(req.requestedBy)} • ${req.createdAt}</div></div><div style="display:flex; gap:8px;">${isMine ? '<span class="amount-pill amt-neutral">Waiting</span>' : `<button class="btn-approve" onclick="handleDecision('${req.id}','APPROVE')">Approve</button><button class="btn-reject" onclick="handleDecision('${req.id}','REJECT')">Reject</button>`}</div></div></div>`;
       }).join('') : '<div class="empty-state">No pending approvals.</div>';
     }
 
@@ -1892,42 +1908,36 @@
     document.getElementById('txForm').addEventListener('submit', e => {
       e.preventDefault(); const btn = document.getElementById('submitBtn'); btn.disabled = true; btn.textContent = 'Saving...';
       callApi('addTransaction', currentToken, { type: document.getElementById('type').value, amount: document.getElementById('amount').value, note: document.getElementById('note').value })
-        .then(d => { renderFund(d); document.getElementById('note').value = ''; playSound('win'); haptic(20); showToast('Savings logged!', false, { sheetName: 'Transactions', rowIndex: d.lastRowIndex }); fireConfetti(); })
+        .then(d => { renderFund(d); document.getElementById('note').value = ''; closeFormSheets(); playSound('win'); haptic(20); showToast('Savings logged!', false, { sheetName: 'Transactions', rowIndex: d.lastRowIndex }); fireConfetti(); })
         .catch(err => showToast(err.message, true))
         .finally(() => { btn.disabled = !navigator.onLine; btn.textContent = 'Save Transaction'; });
     });
-
     document.getElementById('expForm').addEventListener('submit', async e => {
       e.preventDefault(); const btn = document.getElementById('expSubmitBtn'); btn.disabled = true; btn.textContent = 'Checking proof...';
       const proof = await compressImage(document.getElementById('expProof').files[0]);
       callApi('addExpense', currentToken, { amount: document.getElementById('expAmount').value, category: document.getElementById('expCategory').value, note: document.getElementById('expNote').value, proof })
-        .then(d => { renderGame(d, latestData?.fitness?.shields); document.getElementById('expAmount').value = ''; document.getElementById('expNote').value = ''; document.getElementById('expProof').value = ''; playSound('pop'); haptic(15); showToast('Expense logged!', false, { sheetName: 'Expenses', rowIndex: d.lastRowIndex }); })
+        .then(d => { renderGame(d, latestData?.fitness?.shields); document.getElementById('expAmount').value = ''; document.getElementById('expNote').value = ''; document.getElementById('expProof').value = ''; closeFormSheets(); playSound('pop'); haptic(15); showToast('Expense logged!', false, { sheetName: 'Expenses', rowIndex: d.lastRowIndex }); })
         .catch(err => showToast(err.message, true))
         .finally(() => { btn.disabled = !navigator.onLine; btn.textContent = 'Add Expense'; });
     });
-
     document.getElementById('runForm').addEventListener('submit', async e => {
       e.preventDefault(); const btn = document.getElementById('runSubmitBtn'); btn.disabled = true; btn.textContent = 'Checking proof...';
       const proof = await compressImage(document.getElementById('runProof').files[0]);
       callApi('addRun', currentToken, { km: document.getElementById('runKm').value, note: document.getElementById('runNote').value, proof })
-        .then(d => { renderFitness(d); document.getElementById('runKm').value = ''; document.getElementById('runNote').value = ''; document.getElementById('runProof').value = ''; playSound('win'); haptic(20); showToast('Run logged!', false, { sheetName: 'Runs', rowIndex: d.lastRowIndex }); fireConfetti(); })
+        .then(d => { renderFitness(d); document.getElementById('runKm').value = ''; document.getElementById('runNote').value = ''; document.getElementById('runProof').value = ''; closeFormSheets(); playSound('win'); haptic(20); showToast('Run logged!', false, { sheetName: 'Runs', rowIndex: d.lastRowIndex }); fireConfetti(); })
         .catch(err => showToast(err.message, true))
         .finally(() => { btn.disabled = !navigator.onLine; btn.textContent = 'Log Run'; });
     });
-
     document.getElementById('conForm').addEventListener('submit', e => {
       e.preventDefault(); const btn = document.getElementById('conSubmitBtn'); btn.disabled = true; btn.textContent = 'Adding...';
       callApi('addConsequence', currentToken, document.getElementById('conGame').value, document.getElementById('conText').value)
-        .then(c => { latestData.consequences = c; renderConsequences(c); document.getElementById('conText').value = ''; playSound('pop'); haptic(12); showToast('Added to shared pool!'); })
+        .then(c => { latestData.consequences = c; renderConsequences(c); document.getElementById('conText').value = ''; closeFormSheets(); playSound('pop'); haptic(12); showToast('Added to shared pool!'); })
         .catch(err => showToast(err.message, true))
         .finally(() => { btn.disabled = !navigator.onLine; btn.textContent = 'Add to Shared Pool'; });
     });
     function delConsequence(rowIndex) {
-      callApi('deleteConsequence', currentToken, rowIndex)
-        .then(c => { latestData.consequences = c; renderConsequences(c); showToast('Removed!'); })
-        .catch(err => showToast(err.message, true));
+      callApi('deleteConsequence', currentToken, rowIndex).then(c => { latestData.consequences = c; renderConsequences(c); showToast('Removed!'); }).catch(err => showToast(err.message, true));
     }
-
     document.getElementById('itinForm').addEventListener('submit', e => {
       e.preventDefault(); const btn = document.getElementById('itinSubmitBtn'); btn.disabled = true; btn.textContent = 'Saving...';
       callApi('addItineraryItem', currentToken, { date: document.getElementById('itinDate').value, item: document.getElementById('itinItem').value, cost: document.getElementById('itinCost').value })
@@ -1935,95 +1945,58 @@
         .catch(err => showToast(err.message, true))
         .finally(() => { btn.disabled = !navigator.onLine; btn.textContent = 'Add to Trip Plan'; });
     });
-
     document.getElementById('iouForm').addEventListener('submit', e => {
       e.preventDefault(); const btn = document.getElementById('iouSubmitBtn'); btn.disabled = true; btn.textContent = 'Saving...';
-      callApi('addIouItem', currentToken, {
-        amount: document.getElementById('iouAmount').value,
-        paidBy: document.getElementById('iouPaidBy').value,
-        splitType: document.getElementById('iouSplitType').value,
-        note: document.getElementById('iouNote').value
-      })
-        .then(() => { document.getElementById('iouAmount').value = ''; document.getElementById('iouNote').value = ''; updateIouPreview(); playSound('pop'); haptic(12); refreshAll(); showToast('Expense logged!'); })
+      callApi('addIouItem', currentToken, { amount: document.getElementById('iouAmount').value, paidBy: document.getElementById('iouPaidBy').value, splitType: document.getElementById('iouSplitType').value, note: document.getElementById('iouNote').value })
+        .then(() => { document.getElementById('iouAmount').value = ''; document.getElementById('iouNote').value = ''; updateIouPreview(); closeFormSheets(); playSound('pop'); haptic(12); refreshAll(); showToast('Expense logged!'); })
         .catch(err => showToast(err.message, true))
         .finally(() => { btn.disabled = !navigator.onLine; btn.textContent = 'Log Expense / IOU'; });
     });
 
-    function settleIou(rowIndex) {
-      haptic(12);
-      callApi('settleIouItem', currentToken, rowIndex)
-        .then(() => { playSound('pop'); refreshAll(); showToast('Marked settled!'); })
-        .catch(err => showToast(err.message, true));
-    }
-
+    function settleIou(rowIndex) { haptic(12); callApi('settleIouItem', currentToken, rowIndex).then(() => { playSound('pop'); refreshAll(); showToast('Marked settled!'); }).catch(err => showToast(err.message, true)); }
     function openConfirmSettleAll() {
       const bal = latestData?.ious?.markOwesFrancis || 0;
       const line = bal === 0 ? 'All items are already balanced.' : (bal > 0 ? `Current balance: ${displayName('Mark')} owes ${displayName('Francis')} ${formatPHP(bal)}.` : `Current balance: ${displayName('Francis')} owes ${displayName('Mark')} ${formatPHP(Math.abs(bal))}.`);
       document.getElementById('confirmModalDesc').textContent = `${line} This will mark all open IOUs as settled.`;
       document.getElementById('confirmModal').classList.add('open');
     }
-
     function executeSettleAll() {
       const btn = document.getElementById('confirmSettleBtn'); btn.disabled = true; btn.textContent = 'Settling...';
-      callApi('settleAllIous', currentToken)
-        .then(() => { document.getElementById('confirmModal').classList.remove('open'); playSound('win'); haptic([20,40,20]); refreshAll(); showToast('All open IOUs settled!'); fireConfetti(); })
-        .catch(err => showToast(err.message, true))
-        .finally(() => { btn.disabled = false; btn.textContent = 'Yes, Settle All'; });
+      callApi('settleAllIous', currentToken).then(() => { document.getElementById('confirmModal').classList.remove('open'); playSound('win'); haptic([20,40,20]); refreshAll(); showToast('All open IOUs settled!'); fireConfetti(); }).catch(err => showToast(err.message, true)).finally(() => { btn.disabled = false; btn.textContent = 'Yes, Settle'; });
     }
-
     function proposeFundGoal() {
       const g = prompt('New combined vacation goal (₱):', latestData?.fund?.goal || 24000);
       if (!g) return;
-      callApi('createApprovalRequest', currentToken, 'UPDATE_FUND_GOAL', `Change fund goal to ₱${Number(g).toLocaleString()}`, { goal: g })
-        .then(res => { renderApprovals(res.approvals); showToast('Goal proposal sent!'); })
-        .catch(err => showToast(err.message, true));
+      callApi('createApprovalRequest', currentToken, 'UPDATE_FUND_GOAL', `Change fund goal to ₱${Number(g).toLocaleString()}`, { goal: g }).then(res => { renderApprovals(res.approvals); showToast('Goal proposal sent!'); }).catch(err => showToast(err.message, true));
     }
     function proposeGameRule() {
       const threshold = document.getElementById('settingThreshold').value, consequence = document.getElementById('settingConsequence').value;
-      callApi('createApprovalRequest', currentToken, 'UPDATE_GAME_RULE', `Change Expense rule: ₱${threshold} limit • "${consequence}"`, { threshold, consequence })
-        .then(res => { renderApprovals(res.approvals); toggleSettings('settingsDrawer'); showToast('Sent for approval!'); })
-        .catch(err => showToast(err.message, true));
+      callApi('createApprovalRequest', currentToken, 'UPDATE_GAME_RULE', `Change Expense rule: ₱${threshold} limit • "${consequence}"`, { threshold, consequence }).then(res => { renderApprovals(res.approvals); toggleSettings('settingsDrawer'); showToast('Sent for approval!'); }).catch(err => showToast(err.message, true));
     }
     function proposeGameDates() {
-      const start = document.getElementById('settingGameStart').value;
-      const end = document.getElementById('settingGameEnd').value;
+      const start = document.getElementById('settingGameStart').value, end = document.getElementById('settingGameEnd').value;
       if (start && end && new Date(end) <= new Date(start)) return showToast('End time must be after start time.', true);
-      const label = (start || end) ? `Set Expense Game window: ${start || 'now'} to ${end || 'open'}` : 'Clear Expense Game schedule';
-      callApi('createApprovalRequest', currentToken, 'UPDATE_GAME_DATES', label, { start, end })
-        .then(res => { renderApprovals(res.approvals); toggleSettings('settingsDrawer'); showToast('Schedule request sent!'); })
-        .catch(err => showToast(err.message, true));
+      callApi('createApprovalRequest', currentToken, 'UPDATE_GAME_DATES', (start || end) ? `Set Expense Game window: ${start || 'now'} to ${end || 'open'}` : 'Clear Expense Game schedule', { start, end }).then(res => { renderApprovals(res.approvals); toggleSettings('settingsDrawer'); showToast('Schedule request sent!'); }).catch(err => showToast(err.message, true));
     }
     function proposeNewRound() {
       const threshold = document.getElementById('settingThreshold').value, consequence = document.getElementById('settingConsequence').value;
-      callApi('createApprovalRequest', currentToken, 'NEW_GAME_ROUND', `Start New Round: ₱${threshold} limit • "${consequence}"`, { threshold, consequence })
-        .then(res => { renderApprovals(res.approvals); toggleSettings('settingsDrawer'); showToast('New round request sent!'); })
-        .catch(err => showToast(err.message, true));
+      callApi('createApprovalRequest', currentToken, 'NEW_GAME_ROUND', `Start New Round: ₱${threshold} limit • "${consequence}"`, { threshold, consequence }).then(res => { renderApprovals(res.approvals); toggleSettings('settingsDrawer'); showToast('New round request sent!'); }).catch(err => showToast(err.message, true));
     }
     function proposeFitnessGoal() {
       const km = document.getElementById('settingWeeklyKm').value;
-      callApi('createApprovalRequest', currentToken, 'UPDATE_FITNESS_GOAL', `Change weekly running goal to ${km} km each`, { km })
-        .then(res => { renderApprovals(res.approvals); toggleSettings('fitnessDrawer'); showToast('Goal change sent!'); })
-        .catch(err => showToast(err.message, true));
+      callApi('createApprovalRequest', currentToken, 'UPDATE_FITNESS_GOAL', `Change weekly running goal to ${km} km each`, { km }).then(res => { renderApprovals(res.approvals); toggleSettings('fitnessDrawer'); showToast('Goal change sent!'); }).catch(err => showToast(err.message, true));
     }
     function proposeFitnessConsequence() {
       const c = document.getElementById('settingFitConsequence').value;
-      callApi('createApprovalRequest', currentToken, 'UPDATE_FITNESS_CONSEQUENCE', `Change Fitness consequence to "${c}"`, { consequence: c })
-        .then(res => { renderApprovals(res.approvals); toggleSettings('fitnessDrawer'); showToast('Fitness consequence change sent!'); })
-        .catch(err => showToast(err.message, true));
+      callApi('createApprovalRequest', currentToken, 'UPDATE_FITNESS_CONSEQUENCE', `Change Fitness consequence to "${c}"`, { consequence: c }).then(res => { renderApprovals(res.approvals); toggleSettings('fitnessDrawer'); showToast('Fitness consequence change sent!'); }).catch(err => showToast(err.message, true));
     }
     function proposeFitnessDates() {
-      const start = document.getElementById('settingFitStart').value;
-      const end = document.getElementById('settingFitEnd').value;
+      const start = document.getElementById('settingFitStart').value, end = document.getElementById('settingFitEnd').value;
       if (start && end && new Date(end) <= new Date(start)) return showToast('End time must be after start time.', true);
-      const label = (start || end) ? `Set Fitness window: ${start || 'now'} to ${end || 'open'}` : 'Clear Fitness schedule';
-      callApi('createApprovalRequest', currentToken, 'UPDATE_FITNESS_DATES', label, { start, end })
-        .then(res => { renderApprovals(res.approvals); toggleSettings('fitnessDrawer'); showToast('Schedule request sent!'); })
-        .catch(err => showToast(err.message, true));
+      callApi('createApprovalRequest', currentToken, 'UPDATE_FITNESS_DATES', (start || end) ? `Set Fitness window: ${start || 'now'} to ${end || 'open'}` : 'Clear Fitness schedule', { start, end }).then(res => { renderApprovals(res.approvals); toggleSettings('fitnessDrawer'); showToast('Schedule request sent!'); }).catch(err => showToast(err.message, true));
     }
     function handleDecision(id, decision) {
-      callApi('decideApproval', currentToken, id, decision)
-        .then(all => { applyAll(all, true); showToast(decision === 'APPROVE' ? 'Approved & applied!' : 'Rejected.'); if (decision === 'APPROVE') { playSound('win'); haptic([20,40,20]); fireConfetti(); } })
-        .catch(err => showToast(err.message, true));
+      callApi('decideApproval', currentToken, id, decision).then(all => { applyAll(all, true); showToast(decision === 'APPROVE' ? 'Approved & applied!' : 'Rejected.'); if (decision === 'APPROVE') { playSound('win'); haptic([20,40,20]); fireConfetti(); } }).catch(err => showToast(err.message, true));
     }
 
     if ('serviceWorker' in navigator) {
