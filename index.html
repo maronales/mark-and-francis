@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#4f46e5">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon.png">
-  <title>Mark & Francis</title>
+  <title>FM 2027 Goal Tracker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -133,22 +133,34 @@
     .pin-input { text-align: center; letter-spacing: 0.4em; font-size: 1.45rem !important; font-weight: 800; }
     .auth-hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 10px; }
 
-    /* Header & Sync Indicator */
-    .header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+    /* Header & Hamburger Button */
+    .header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 18px; flex-wrap: nowrap; }
     @media (min-width: 768px) { body { padding: 28px 24px 48px; } }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-icon {
-      width: 44px; height: 44px; border-radius: 14px; background: var(--primary-grad);
-      color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.3rem;
-      box-shadow: var(--shadow-btn);
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .hamburger-btn {
+      width: 42px; height: 42px; border-radius: 13px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text-main); box-shadow: var(--shadow-card);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4.5px;
+      cursor: pointer; flex-shrink: 0; transition: transform .15s ease;
     }
-    .brand h1 { margin: 0; font-size: 1.18rem; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
-    .brand p { margin: 2px 0 0; font-size: 0.78rem; color: var(--text-muted); font-weight: 500; }
+    .hamburger-btn:active { transform: scale(0.93); }
+    .hamburger-btn span {
+      display: block; width: 18px; height: 2.2px; border-radius: 99px; background: var(--text-main);
+    }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 13px; background: var(--primary-grad);
+      color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+      box-shadow: var(--shadow-btn); flex-shrink: 0;
+    }
+    .brand-text { min-width: 0; }
+    .brand h1 { margin: 0; font-size: 1.04rem; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand p { margin: 1px 0 0; font-size: 0.74rem; color: var(--text-muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .sync-pill {
-      display: none; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px;
-      font-size: 0.65rem; font-weight: 700; background: var(--surface-subtle); color: var(--text-muted);
-      border: 1px solid var(--border-soft);
+      display: none; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 999px;
+      font-size: 0.62rem; font-weight: 700; background: var(--surface-subtle); color: var(--text-muted);
+      border: 1px solid var(--border-soft); flex-shrink: 0;
     }
     .sync-pill.active { display: inline-flex; }
     .sync-dot {
@@ -160,7 +172,7 @@
     .spin-icon { display: inline-block; }
     .spinning { animation: spin 0.8s linear infinite; }
 
-    .header-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .header-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
     .pill-btn {
       padding: 8px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
       background: var(--surface); color: var(--text-main); border: 1px solid var(--border);
@@ -169,7 +181,61 @@
     }
     .pill-btn:hover { transform: translateY(-1px); }
     .pill-btn:active { transform: scale(0.95); }
-    .logout-btn { background: var(--rose-bg); color: var(--rose-text); border-color: transparent; box-shadow: none; }
+
+    /* Slide-Out Sidebar Drawer */
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+      opacity: 0; pointer-events: none; transition: opacity .25s ease; z-index: 960;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .sidebar {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 290px; max-width: 84vw;
+      background: var(--surface-solid); border-right: 1px solid var(--border-soft);
+      box-shadow: 20px 0 50px rgba(0, 0, 0, 0.25);
+      transform: translateX(-100%); transition: transform .28s cubic-bezier(.32,.72,0,1);
+      z-index: 970; display: flex; flex-direction: column; padding: 20px 16px;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 14px; border-bottom: 1px solid var(--border-soft);
+    }
+    .sidebar-profile { display: flex; align-items: center; gap: 11px; }
+    .sidebar-profile-name { font-size: 0.96rem; font-weight: 800; }
+    .sidebar-profile-sub { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
+    .drawer-close {
+      width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border-soft);
+      background: var(--surface-subtle); color: var(--text-main); font-size: 1.15rem;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .sidebar-scroll { flex: 1; overflow-y: auto; padding: 14px 0; display: flex; flex-direction: column; gap: 4px; }
+    .sidebar-section-label {
+      font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--text-muted); padding: 10px 10px 4px;
+    }
+    .sidebar-item {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 12px; border-radius: 13px; border: none; background: transparent;
+      color: var(--text-main); font-size: 0.9rem; font-weight: 700; text-align: left;
+      cursor: pointer; transition: background .15s ease;
+    }
+    .sidebar-item:hover, .sidebar-item:active { background: var(--surface-subtle); }
+    .sidebar-item-left { display: flex; align-items: center; gap: 11px; }
+    .sidebar-icon { font-size: 1.15rem; width: 24px; text-align: center; }
+    .sidebar-state {
+      font-size: 0.7rem; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+      background: var(--surface-subtle); color: var(--text-muted);
+    }
+    .sidebar-state.on { background: var(--emerald-bg); color: var(--emerald-text); }
+    .sidebar-footer { padding-top: 12px; border-top: 1px solid var(--border-soft); }
+    .sidebar-logout {
+      width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px; border-radius: 14px; border: none;
+      background: var(--rose-bg); color: var(--rose-text); font-size: 0.9rem; font-weight: 800;
+      cursor: pointer; transition: transform .15s ease;
+    }
+    .sidebar-logout:active { transform: scale(0.97); }
 
     /* Emoji App Dock */
     .tab-bar {
@@ -364,7 +430,7 @@
     .empty-state { text-align: center; padding: 28px 16px; color: var(--text-muted); font-size: 0.88rem; }
 
     /* Modal & Toast */
-    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55); backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 16px; z-index: 950; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55); backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 16px; z-index: 980; }
     .modal-backdrop.open { display: flex; }
     .modal-card { width: 100%; max-width: 420px; max-height: 88vh; overflow-y: auto; background: var(--surface-solid); border-radius: 22px; padding: 22px; border: 1px solid var(--border-soft); box-shadow: var(--shadow-card); }
     .wheel-result { margin-top: 6px; font-size: 1rem; font-weight: 800; color: var(--primary); min-height: 24px; }
@@ -386,11 +452,59 @@
   <div id="bgPhotoLayer"></div>
   <canvas id="confettiCanvas"></canvas>
 
+  <!-- ==================== SLIDE-OUT SIDEBAR DRAWER ==================== -->
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeSidebar()"></div>
+  <aside class="sidebar" id="sidebar" aria-label="App Menu">
+    <div class="sidebar-header">
+      <div class="sidebar-profile">
+        <span class="avatar avatar-mark" id="sidebarAvatar" style="width:40px; height:40px; font-size:1.15rem;">M</span>
+        <div>
+          <div class="sidebar-profile-name" id="sidebarUserName">Mark</div>
+          <div class="sidebar-profile-sub">FM 2027 Goal Tracker</div>
+        </div>
+      </div>
+      <button type="button" class="drawer-close" onclick="closeSidebar()" aria-label="Close Menu">&times;</button>
+    </div>
+
+    <div class="sidebar-scroll">
+      <div class="sidebar-section-label">Tools</div>
+      <button type="button" class="sidebar-item" onclick="closeSidebar(); document.getElementById('qrModal').classList.add('open')">
+        <span class="sidebar-item-left"><span class="sidebar-icon">💳</span>Pay / QR Code</span>
+      </button>
+      <button type="button" class="sidebar-item" onclick="closeSidebar(); toggleWrapped()">
+        <span class="sidebar-item-left"><span class="sidebar-icon">✨</span>Monthly Wrapped</span>
+      </button>
+      <button type="button" class="sidebar-item" onclick="togglePrivacy()">
+        <span class="sidebar-item-left"><span class="sidebar-icon">👁</span>Privacy Blur</span>
+        <span class="sidebar-state" id="sidebarPrivacyState">Off</span>
+      </button>
+      <button type="button" class="sidebar-item" onclick="toggleDark()">
+        <span class="sidebar-item-left"><span class="sidebar-icon">🌙</span>Dark Mode</span>
+        <span class="sidebar-state" id="sidebarDarkState">Off</span>
+      </button>
+
+      <div class="sidebar-section-label">Customization & Account</div>
+      <button type="button" class="sidebar-item" onclick="closeSidebar(); openSettings()">
+        <span class="sidebar-item-left"><span class="sidebar-icon">⚙️</span>Customize App & Trip</span>
+      </button>
+      <button type="button" class="sidebar-item" onclick="closeSidebar(); editAvatar()">
+        <span class="sidebar-item-left"><span class="sidebar-icon">😎</span>Change My Avatar</span>
+      </button>
+      <button type="button" class="sidebar-item" onclick="closeSidebar(); document.getElementById('pinModal').classList.add('open')">
+        <span class="sidebar-item-left"><span class="sidebar-icon">🔑</span>Change My PIN</span>
+      </button>
+    </div>
+
+    <div class="sidebar-footer">
+      <button type="button" class="sidebar-logout" onclick="closeSidebar(); logout()">🚪 Log Out</button>
+    </div>
+  </aside>
+
   <!-- ==================== LOGIN / REGISTER ==================== -->
   <div id="authScreen" class="auth-wrap">
     <div class="auth-card">
       <div class="auth-logo">✈️</div>
-      <h1>Mark & Francis</h1>
+      <h1>FM 2027 Goal Tracker</h1>
       <p style="color:var(--text-muted); font-size:0.86rem; margin-top:4px;">Select your account to sign in.</p>
       <div class="user-pick">
         <button type="button" class="user-btn selected" id="pickMark" onclick="selectUser('Mark')">Mark</button>
@@ -415,21 +529,19 @@
   <div id="mainApp" class="container" style="display:none;">
     <header class="header">
       <div class="brand">
+        <button type="button" class="hamburger-btn" onclick="openSidebar()" aria-label="Open Menu">
+          <span></span><span></span><span></span>
+        </button>
         <div class="brand-icon">✈️</div>
-        <div>
-          <h1><span id="appTitle">Mark & Francis</span> <span id="syncIndicator" class="sync-pill"><span class="sync-dot"></span>Syncing</span></h1>
+        <div class="brand-text">
+          <h1><span id="appTitle">FM 2027 Goal Tracker</span> <span id="syncIndicator" class="sync-pill"><span class="sync-dot"></span>Syncing</span></h1>
           <p id="countdownText">December Vacation Tracker</p>
           <p id="quoteBanner" style="font-size:0.72rem; color:var(--primary); font-weight:600; display:none;"></p>
         </div>
       </div>
       <div class="header-actions">
-        <button class="pill-btn" onclick="togglePrivacy()" id="privacyBtn" title="Privacy Blur">👁</button>
         <button class="pill-btn" id="manualSyncBtn" onclick="manualSync()" title="Sync Now"><span class="spin-icon" id="syncIcon">↻</span></button>
-        <button class="pill-btn" onclick="openSettings()" title="Customize & Settings">⚙️</button>
-        <button class="pill-btn" onclick="toggleWrapped()" title="Monthly Wrapped">✨</button>
-        <button class="pill-btn" onclick="toggleDark()" title="Dark Mode">🌙</button>
-        <span class="pill-btn" id="activeUserBadge">Signed in</span>
-        <button class="pill-btn logout-btn" onclick="logout()">Out</button>
+        <span class="pill-btn" id="activeUserBadge" onclick="openSidebar()" style="cursor:pointer;">Signed in</span>
       </div>
     </header>
 
@@ -705,7 +817,7 @@
   <!-- Settings & Customization Modal -->
   <div class="modal-backdrop" id="settingsModal" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-card">
-      <h2 class="section-title">⚙️ Customize App</h2>
+      <h2 class="section-title">⚙️ Customize App & Trip</h2>
       <div class="form-group">
         <label>Accent Color</label>
         <div class="swatch-row">
@@ -731,7 +843,7 @@
         <div class="form-group"><label>Francis Nickname</label><input type="text" id="prefNickFrancis" placeholder="Francis"></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Trip Title</label><input type="text" id="prefTripTitle" placeholder="Mark & Francis"></div>
+        <div class="form-group"><label>App / Trip Title</label><input type="text" id="prefTripTitle" placeholder="FM 2027 Goal Tracker"></div>
         <div class="form-group"><label>Target Date</label><input type="date" id="prefTripDate"></div>
       </div>
       <div class="form-group"><label>Header Quote / Inside Joke</label><input type="text" id="prefQuote" placeholder="e.g., No iced coffee = closer to the beach"></div>
@@ -761,8 +873,6 @@
 
       <div style="display:flex; gap:8px; margin-top:14px;">
         <button class="btn-primary" onclick="saveSettings()">Save Settings</button>
-        <button class="pill-btn" onclick="editAvatar()" title="Change My Avatar">😎</button>
-        <button class="pill-btn" onclick="document.getElementById('settingsModal').classList.remove('open'); document.getElementById('pinModal').classList.add('open');" title="Change PIN">🔑</button>
       </div>
     </div>
   </div>
@@ -786,7 +896,7 @@
   <!-- Wrapped Modal -->
   <div class="modal-backdrop" id="wrappedModal" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-card">
-      <h2 class="section-title">✨ Mark & Francis Wrapped</h2>
+      <h2 class="section-title">✨ FM 2027 Wrapped</h2>
       <div id="wrappedContent" style="display:flex; flex-direction:column; gap:10px; font-size:0.9rem;"></div>
       <button class="btn-primary" style="margin-top:16px;" onclick="document.getElementById('wrappedModal').classList.remove('open')">Close</button>
     </div>
@@ -815,7 +925,7 @@
       defaultTab: 'fund',
       nickMark: 'Mark',
       nickFrancis: 'Francis',
-      tripTitle: 'Mark & Francis',
+      tripTitle: 'FM 2027 Goal Tracker',
       tripDate: '',
       quote: '',
       wallet: '09XX-XXX-XXXX',
@@ -840,6 +950,30 @@
 
     let prefs = Object.assign({}, DEFAULT_PREFS, JSON.parse(localStorage.getItem('mf_prefs') || '{}'));
     const displayName = (u) => u === 'Mark' ? (prefs.nickMark || 'Mark') : (u === 'Francis' ? (prefs.nickFrancis || 'Francis') : u);
+
+    function openSidebar() {
+      document.getElementById('sidebar').classList.add('open');
+      document.getElementById('drawerBackdrop').classList.add('open');
+      updateSidebarStates();
+    }
+    function closeSidebar() {
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('drawerBackdrop').classList.remove('open');
+    }
+    function updateSidebarStates() {
+      const priv = document.body.classList.contains('privacy-blur');
+      const dark = document.body.classList.contains('dark');
+      const pEl = document.getElementById('sidebarPrivacyState');
+      const dEl = document.getElementById('sidebarDarkState');
+      if (pEl) { pEl.textContent = priv ? 'On' : 'Off'; pEl.classList.toggle('on', priv); }
+      if (dEl) { dEl.textContent = dark ? 'On' : 'Off'; dEl.classList.toggle('on', dark); }
+      if (currentUser) {
+        document.getElementById('sidebarUserName').textContent = displayName(currentUser);
+        const av = document.getElementById('sidebarAvatar');
+        av.textContent = getAvatarText(currentUser);
+        av.className = 'avatar ' + getAvatarClass(currentUser);
+      }
+    }
 
     function playSound(type) {
       if (!prefs.sounds) return;
@@ -866,7 +1000,7 @@
       if (prefs.bgUrl) { bg.style.backgroundImage = `url('${prefs.bgUrl}')`; document.body.classList.add('has-bg'); }
       else { document.body.classList.remove('has-bg'); }
 
-      document.getElementById('appTitle').textContent = prefs.tripTitle || 'Mark & Francis';
+      document.getElementById('appTitle').textContent = prefs.tripTitle || 'FM 2027 Goal Tracker';
       document.getElementById('walletNumber').textContent = prefs.wallet || '09XX-XXX-XXXX';
       const qb = document.getElementById('quoteBanner');
       if (prefs.quote) { qb.textContent = prefs.quote; qb.style.display = 'block'; } else { qb.style.display = 'none'; }
@@ -884,6 +1018,7 @@
       });
       document.getElementById('restWeekBanner').classList.toggle('show', !!prefs.restWeek);
       updateCountdown();
+      updateSidebarStates();
     }
 
     function openSettings() {
@@ -922,7 +1057,7 @@
       prefs.defaultTab = document.getElementById('prefDefaultTab').value;
       prefs.nickMark = document.getElementById('prefNickMark').value.trim() || 'Mark';
       prefs.nickFrancis = document.getElementById('prefNickFrancis').value.trim() || 'Francis';
-      prefs.tripTitle = document.getElementById('prefTripTitle').value.trim() || 'Mark & Francis';
+      prefs.tripTitle = document.getElementById('prefTripTitle').value.trim() || 'FM 2027 Goal Tracker';
       prefs.tripDate = document.getElementById('prefTripDate').value;
       prefs.quote = document.getElementById('prefQuote').value.trim();
       prefs.wallet = document.getElementById('prefWallet').value.trim() || '09XX-XXX-XXXX';
@@ -947,9 +1082,9 @@
     function togglePrivacy() {
       const on = document.body.classList.toggle('privacy-blur');
       localStorage.setItem('mf_privacy', on ? '1' : '0');
-      document.getElementById('privacyBtn').textContent = on ? '🙈' : '👁';
+      updateSidebarStates();
     }
-    if (localStorage.getItem('mf_privacy') === '1') { document.body.classList.add('privacy-blur'); document.getElementById('privacyBtn').textContent = '🙈'; }
+    if (localStorage.getItem('mf_privacy') === '1') document.body.classList.add('privacy-blur');
 
     async function callApi(action, ...args) {
       const res = await fetch(API_URL, {
@@ -1004,7 +1139,7 @@
     function copyFundSummary() {
       if (!latestData?.fund) return;
       const f = latestData.fund, pct = Math.min(100, Math.round((f.totalBalance / f.goal) * 100));
-      const text = `✈️ ${prefs.tripTitle || 'Vacation Fund'}\nTotal: ${formatPHP(f.totalBalance)} / ${formatPHP(f.goal)} (${pct}%)\n${displayName('Mark')}: ${formatPHP(f.balances.Mark || 0)}\n${displayName('Francis')}: ${formatPHP(f.balances.Francis || 0)}`;
+      const text = `✈️ ${prefs.tripTitle || 'FM 2027 Goal Tracker'}\nTotal: ${formatPHP(f.totalBalance)} / ${formatPHP(f.goal)} (${pct}%)\n${displayName('Mark')}: ${formatPHP(f.balances.Mark || 0)}\n${displayName('Francis')}: ${formatPHP(f.balances.Francis || 0)}`;
       navigator.clipboard.writeText(text).then(() => showToast('Fund summary copied!')).catch(() => showToast('Could not copy', true));
     }
 
@@ -1037,7 +1172,7 @@
       const emoji = prompt('Enter an emoji or initial for your avatar (e.g., 😎, 🏃, 🔥):', getAvatarText(currentUser));
       if (!emoji) return;
       callApi('updateAvatar', currentToken, emoji)
-        .then(res => { latestData.avatars = res.avatars; applyAll(latestData); showToast('Avatar updated!'); })
+        .then(res => { latestData.avatars = res.avatars; applyAll(latestData); updateSidebarStates(); showToast('Avatar updated!'); })
         .catch(err => showToast(err.message, true));
     }
 
@@ -1147,6 +1282,7 @@
         document.getElementById('mainApp').style.display = 'block';
         document.getElementById('activeUserBadge').textContent = displayName(savedUser);
         document.getElementById('iouPaidBy').value = savedUser;
+        updateSidebarStates();
 
         const openTab = prefs.travelMode ? 'trip' : (prefs.defaultTab || 'fund');
         const targetBtn = document.querySelector(`.tab-btn[data-tab="${openTab}"]`);
@@ -1192,6 +1328,7 @@
       document.getElementById('activeUserBadge').textContent = displayName(user);
       document.getElementById('iouPaidBy').value = user;
       document.getElementById('pinInput').value = ''; document.getElementById('confirmPinInput').value = '';
+      updateSidebarStates();
       refreshAll();
     }
 
@@ -1235,7 +1372,10 @@
     function applyAll(all) {
       latestData = all;
       try { localStorage.setItem('mf_cached_data', JSON.stringify(all)); } catch (e) {}
-      if (currentUser) document.getElementById('activeUserBadge').textContent = displayName(currentUser);
+      if (currentUser) {
+        document.getElementById('activeUserBadge').textContent = displayName(currentUser);
+        updateSidebarStates();
+      }
       renderFund(all.fund);
       renderGame(all.game, all.fitness.shields);
       renderFitness(all.fitness);
