@@ -107,6 +107,14 @@
     body.privacy-blur .amount-pill:active,
     body.privacy-blur #iouBalanceCard:active { filter: blur(0); }
 
+    /* Offline Banner */
+    #offlineBanner {
+      display: none; padding: 9px 14px; border-radius: 12px; margin-bottom: 12px;
+      background: var(--rose-bg); color: var(--rose-text); font-size: 0.8rem; font-weight: 800;
+      text-align: center; border: 1px solid rgba(239,68,68,.3);
+    }
+    body.is-offline #offlineBanner { display: block; }
+
     .container { max-width: 1120px; margin: 0 auto; }
 
     /* Auth Screen */
@@ -182,6 +190,17 @@
     }
     .pill-btn:hover { transform: translateY(-1px); }
     .pill-btn:active { transform: scale(0.95); }
+
+    /* Filter Bar (Search + Pills) */
+    .filter-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .filter-bar input { padding: 8px 12px; font-size: 0.82rem; border-radius: 11px; }
+    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .fpill {
+      padding: 5px 11px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+      border: 1px solid var(--border-soft); background: var(--surface-subtle); color: var(--text-muted);
+      cursor: pointer; transition: all .15s ease;
+    }
+    .fpill.active { background: var(--primary-grad); color: #fff; border-color: transparent; }
 
     /* Slide-Out Sidebar Drawer */
     .drawer-backdrop {
@@ -287,6 +306,12 @@
     .card-game-hero { background: linear-gradient(135deg, #4338ca 0%, #7c3aed 100%); color: #fff; border: none; margin-bottom: 18px; }
     .card-fitness-hero { background: linear-gradient(135deg, #0f766e 0%, #059669 100%); color: #fff; border: none; margin-bottom: 18px; }
 
+    .pace-pill {
+      display: inline-block; margin-top: 8px; padding: 3px 9px; border-radius: 999px;
+      font-size: 0.7rem; font-weight: 700; background: rgba(52,211,153,.2); color: #6ee7b7;
+    }
+    .pace-pill.behind { background: rgba(251,191,36,.2); color: #fde68a; }
+
     .card-header { display: flex; justify-content: space-between; align-items: center; }
     .card-label { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
     .card-value { font-size: 1.55rem; font-weight: 800; margin-top: 8px; letter-spacing: -0.02em; }
@@ -342,6 +367,18 @@
       display: none;
     }
     .iou-preview.show { display: block; }
+
+    /* Badges & Scoreboard inside Wrapped Modal */
+    .trophy-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+    .trophy-chip {
+      padding: 9px 10px; border-radius: 12px; border: 1px solid var(--border-soft);
+      background: var(--surface-subtle); font-size: 0.76rem; color: var(--text-muted); font-weight: 600;
+      text-align: center;
+    }
+    .trophy-chip.unlocked { background: var(--emerald-bg); color: var(--emerald-text); border-color: rgba(16,185,129,.35); font-weight: 800; }
+    .h2h-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.82rem; }
+    .h2h-table th, .h2h-table td { padding: 7px 6px; border-bottom: 1px solid var(--border-soft); text-align: center; }
+    .h2h-table th:first-child, .h2h-table td:first-child { text-align: left; font-weight: 700; color: var(--text-muted); }
 
     /* Custom Inputs, Dropdowns & File Upload */
     .main-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
@@ -400,7 +437,7 @@
     }
     .flag-btn:hover { color: var(--rose-text); border-color: var(--rose); background: var(--rose-bg); }
 
-    /* Accordion Settings Groups (Progressive Disclosure) */
+    /* Accordion Settings Groups */
     details.set-group {
       border: 1px solid var(--border-soft); border-radius: 14px; padding: 10px 12px;
       margin-bottom: 10px; background: var(--surface-subtle);
@@ -509,7 +546,10 @@
         <span class="sidebar-item-left"><span class="sidebar-icon">💳</span>Pay / QR Code</span>
       </button>
       <button type="button" class="sidebar-item" onclick="closeSidebar(); toggleWrapped()">
-        <span class="sidebar-item-left"><span class="sidebar-icon">✨</span>Monthly Wrapped</span>
+        <span class="sidebar-item-left"><span class="sidebar-icon">🏆</span>Wrapped & Trophies</span>
+      </button>
+      <button type="button" class="sidebar-item" onclick="closeSidebar(); downloadCsvBackup()">
+        <span class="sidebar-item-left"><span class="sidebar-icon">📥</span>Download Backup (CSV)</span>
       </button>
       <button type="button" class="sidebar-item" onclick="togglePrivacy()">
         <span class="sidebar-item-left"><span class="sidebar-icon">👁</span>Privacy Blur</span>
@@ -564,6 +604,8 @@
 
   <!-- ==================== MAIN APP ==================== -->
   <div id="mainApp" class="container" style="display:none;">
+    <div id="offlineBanner">📡 You're offline — submissions are paused until your connection returns.</div>
+
     <header class="header">
       <div class="brand">
         <button type="button" class="hamburger-btn" onclick="openSidebar()" aria-label="Open Menu">
@@ -635,11 +677,19 @@
               <div class="quick-amounts" id="quickAmountsRow"></div>
             </div>
             <div class="form-group"><label>Note / Payout</label><input type="text" id="note" placeholder="e.g., 15th Payout"></div>
-            <button type="submit" class="btn-primary" id="submitBtn">Save Transaction</button>
+            <button type="submit" class="btn-primary submit-guard" id="submitBtn">Save Transaction</button>
           </form>
         </div>
         <div class="card">
           <h2 class="section-title">Fund History</h2>
+          <div class="filter-bar">
+            <input type="text" id="fundSearch" placeholder="Search notes or dates..." oninput="if(latestData) renderFund(latestData.fund)">
+            <div class="filter-pills">
+              <button type="button" class="fpill active" data-f="all" onclick="setFilter('fund','all',this)">All</button>
+              <button type="button" class="fpill" data-f="mine" onclick="setFilter('fund','mine',this)">Mine</button>
+              <button type="button" class="fpill" data-f="partner" onclick="setFilter('fund','partner',this)">Partner</button>
+            </div>
+          </div>
           <div class="table-wrap"><table class="desktop-table"><thead><tr><th>Date</th><th>Member</th><th>Note</th><th>Amount</th></tr></thead><tbody id="txTableBody"></tbody></table></div>
           <div class="mobile-list" id="txMobileList"></div>
         </div>
@@ -708,12 +758,20 @@
             </div>
             <div class="form-group"><label>What did you buy?</label><input type="text" id="expNote" placeholder="e.g., Iced latte"></div>
             <div class="form-group"><label>Receipt Photo (AI)</label><input type="file" id="expProof" accept="image/*"></div>
-            <button type="submit" class="btn-primary" id="expSubmitBtn">Add Expense</button>
+            <button type="submit" class="btn-primary submit-guard" id="expSubmitBtn">Add Expense</button>
           </form>
         </div>
         <div class="card">
           <h2 class="section-title">This Round's Expenses</h2>
-          <div class="table-wrap"><table class="desktop-table"><thead><tr><th>Date</th><th>Member</th><th>Item & Proof</th><th>Amount</th></tr></thead><tbody id="expTableBody"></tbody></table></div>
+          <div class="filter-bar">
+            <input type="text" id="expSearch" placeholder="Search item, category, or date..." oninput="if(latestData) renderGame(latestData.game, latestData.fitness.shields)">
+            <div class="filter-pills">
+              <button type="button" class="fpill active" data-f="all" onclick="setFilter('exp','all',this)">All</button>
+              <button type="button" class="fpill" data-f="mine" onclick="setFilter('exp','mine',this)">Mine</button>
+              <button type="button" class="fpill" data-f="partner" onclick="setFilter('exp','partner',this)">Partner</button>
+            </div>
+          </div>
+          <div class="table-wrap"><table class="desktop-table"><thead><tr><th>Uploaded</th><th>Member</th><th>Item & Proof</th><th>Amount</th></tr></thead><tbody id="expTableBody"></tbody></table></div>
           <div class="mobile-list" id="expMobileList"></div>
         </div>
       </div>
@@ -782,12 +840,12 @@
             </div>
             <div class="form-group"><label>Route / Note</label><input type="text" id="runNote" placeholder="e.g., Morning jog"></div>
             <div class="form-group"><label>Strava Screenshot (AI)</label><input type="file" id="runProof" accept="image/*"></div>
-            <button type="submit" class="btn-primary btn-teal" id="runSubmitBtn">Log Run</button>
+            <button type="submit" class="btn-primary btn-teal submit-guard" id="runSubmitBtn">Log Run</button>
           </form>
         </div>
         <div class="card">
           <h2 class="section-title">This Window's Runs</h2>
-          <div class="table-wrap"><table class="desktop-table"><thead><tr><th>Date</th><th>Member</th><th>Note & Proof</th><th>Distance</th></tr></thead><tbody id="runTableBody"></tbody></table></div>
+          <div class="table-wrap"><table class="desktop-table"><thead><tr><th>Uploaded</th><th>Member</th><th>Note & Proof</th><th>Distance</th></tr></thead><tbody id="runTableBody"></tbody></table></div>
           <div class="mobile-list" id="runMobileList"></div>
         </div>
       </div>
@@ -806,7 +864,7 @@
             <div class="form-group"><label>Consequence / Dare</label>
               <input type="text" id="conText" placeholder="e.g., 50 jumping jacks / Treat coffee" required>
             </div>
-            <button type="submit" class="btn-primary" id="conSubmitBtn">Add to Shared Pool</button>
+            <button type="submit" class="btn-primary submit-guard" id="conSubmitBtn">Add to Shared Pool</button>
           </form>
         </div>
         <div class="card">
@@ -826,7 +884,7 @@
             <div class="form-group"><label>Date</label><input type="text" id="itinDate" placeholder="e.g., Dec 12"></div>
             <div class="form-group"><label>Booking / Activity</label><input type="text" id="itinItem" placeholder="e.g., Flights, Hotel" required></div>
             <div class="form-group"><label>Cost (₱)</label><input type="number" id="itinCost" step="0.01" min="0" value="0" required></div>
-            <button type="submit" class="btn-primary" id="itinSubmitBtn">Add to Trip Plan</button>
+            <button type="submit" class="btn-primary submit-guard" id="itinSubmitBtn">Add to Trip Plan</button>
           </form>
           <div id="itinList" class="mobile-list" style="margin-top:14px;"></div>
         </div>
@@ -859,9 +917,17 @@
             </div>
             <div class="form-group"><label>Note / Item</label><input type="text" id="iouNote" placeholder="e.g., Grab, Dinner, Borrowed cash"></div>
             <div id="iouPreview" class="iou-preview"></div>
-            <button type="submit" class="btn-primary btn-teal" id="iouSubmitBtn">Log Expense / IOU</button>
+            <button type="submit" class="btn-primary btn-teal submit-guard" id="iouSubmitBtn">Log Expense / IOU</button>
           </form>
-          <div id="iouList" class="mobile-list" style="margin-top:14px;"></div>
+          <div class="filter-bar" style="margin-top:14px;">
+            <input type="text" id="iouSearch" placeholder="Search IOU notes..." oninput="if(latestData) renderTrip(latestData.fund, latestData.itinerary, latestData.ious)">
+            <div class="filter-pills">
+              <button type="button" class="fpill active" data-f="all" onclick="setFilter('iou','all',this)">All</button>
+              <button type="button" class="fpill" data-f="open" onclick="setFilter('iou','open',this)">Open Only</button>
+              <button type="button" class="fpill" data-f="mine" onclick="setFilter('iou','mine',this)">Paid by Me</button>
+            </div>
+          </div>
+          <div id="iouList" class="mobile-list" style="margin-top:8px;"></div>
         </div>
       </div>
     </div>
@@ -875,7 +941,7 @@
     </div>
   </div>
 
-  <!-- Settings & Customization Modal (Collapsible Groups) -->
+  <!-- Settings & Customization Modal -->
   <div class="modal-backdrop" id="settingsModal" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-card">
       <h2 class="section-title">⚙️ Customize App & Trip</h2>
@@ -979,11 +1045,15 @@
     </div>
   </div>
 
-  <!-- Wrapped Modal -->
+  <!-- Wrapped, Trophies & Head-to-Head Modal -->
   <div class="modal-backdrop" id="wrappedModal" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-card">
-      <h2 class="section-title">✨ FM 2027 Wrapped</h2>
-      <div id="wrappedContent" style="display:flex; flex-direction:column; gap:10px; font-size:0.9rem;"></div>
+      <h2 class="section-title">🏆 Wrapped & Scoreboard</h2>
+      <div id="wrappedContent" style="display:flex; flex-direction:column; gap:10px; font-size:0.88rem;"></div>
+      <div class="card-label" style="margin-top:16px;">Head-to-Head</div>
+      <table class="h2h-table" id="h2hTable"></table>
+      <div class="card-label" style="margin-top:16px;">Milestone Trophies</div>
+      <div class="trophy-grid" id="trophyGrid"></div>
       <button class="btn-primary" style="margin-top:16px;" onclick="document.getElementById('wrappedModal').classList.remove('open')">Close</button>
     </div>
   </div>
@@ -1035,8 +1105,50 @@
     };
 
     let prefs = Object.assign({}, DEFAULT_PREFS, JSON.parse(localStorage.getItem('mf_prefs') || '{}'));
+    let activeFilters = { fund: 'all', exp: 'all', iou: 'all' };
+
     const displayName = (u) => u === 'Mark' ? (prefs.nickMark || 'Mark') : (u === 'Francis' ? (prefs.nickFrancis || 'Francis') : u);
     const youTag = (person) => person === currentUser ? '<span class="you-badge">You</span>' : '';
+    const haptic = (ms = 12) => { if (navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} };
+
+    function setFilter(section, val, btn) {
+      haptic(8);
+      activeFilters[section] = val;
+      btn.parentElement.querySelectorAll('.fpill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      if (!latestData) return;
+      if (section === 'fund') renderFund(latestData.fund);
+      else if (section === 'exp') renderGame(latestData.game, latestData.fitness.shields);
+      else if (section === 'iou') renderTrip(latestData.fund, latestData.itinerary, latestData.ious);
+    }
+
+    function updateOnlineStatus() {
+      const offline = !navigator.onLine;
+      document.body.classList.toggle('is-offline', offline);
+      document.querySelectorAll('.submit-guard').forEach(b => {
+        if (offline) b.dataset.wasDisabled = b.disabled ? '1' : '0';
+        b.disabled = offline ? true : (b.dataset.wasDisabled === '1');
+      });
+    }
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+
+    function downloadCsvBackup() {
+      if (!latestData) return showToast('No data to export yet.', true);
+      const rows = [['Section', 'Date / Uploaded', 'Member', 'Type / Category', 'Amount / KM', 'Note / Status']];
+      (latestData.fund.transactions || []).forEach(t => rows.push(['Fund', t.date, t.person, t.type, t.amount, t.note]));
+      (latestData.game.expenses || []).forEach(e => rows.push(['Expense', e.uploadedAt || e.date, e.person, e.category, e.amount, e.note]));
+      (latestData.fitness.runs || []).forEach(r => rows.push(['Run', r.uploadedAt || r.date, r.person, 'KM', r.km, r.note]));
+      (latestData.ious.items || []).forEach(i => rows.push(['IOU', i.date, i.paidBy, i.splitType, i.amount, `${i.note} (${i.status})`]));
+      const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `FM2027_Backup_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      haptic(15);
+      showToast('Backup CSV downloaded!');
+    }
 
     function formatWindowStatus(startAt, endAt) {
       const now = Date.now();
@@ -1078,6 +1190,7 @@
     setInterval(updateLastSyncedLabel, 60000);
 
     function openSidebar() {
+      haptic(10);
       document.getElementById('sidebar').classList.add('open');
       document.getElementById('drawerBackdrop').classList.add('open');
       updateSidebarStates();
@@ -1086,6 +1199,19 @@
       document.getElementById('sidebar').classList.remove('open');
       document.getElementById('drawerBackdrop').classList.remove('open');
     }
+    // Swipe left to close sidebar
+    let touchStartX = 0;
+    document.getElementById('sidebar').addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+    document.getElementById('sidebar').addEventListener('touchend', e => { if (touchStartX - e.changedTouches[0].clientX > 55) closeSidebar(); }, { passive: true });
+
+    // Escape key closes open modals or sidebar
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeSidebar();
+        document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      }
+    });
+
     function updateSidebarStates() {
       const priv = document.body.classList.contains('privacy-blur');
       const dark = document.body.classList.contains('dark');
@@ -1201,11 +1327,12 @@
       applyPrefs();
       if (latestData) applyAll(latestData);
       document.getElementById('settingsModal').classList.remove('open');
-      playSound('pop');
+      playSound('pop'); haptic(15);
       showToast('Settings saved!');
     }
 
     function togglePrivacy() {
+      haptic(10);
       const on = document.body.classList.toggle('privacy-blur');
       localStorage.setItem('mf_privacy', on ? '1' : '0');
       updateSidebarStates();
@@ -1238,6 +1365,7 @@
 
     if (localStorage.getItem('mf_dark') === '1') document.body.classList.add('dark');
     function toggleDark() {
+      haptic(10);
       document.body.classList.toggle('dark');
       localStorage.setItem('mf_dark', document.body.classList.contains('dark') ? '1' : '0');
       applyPrefs();
@@ -1250,6 +1378,7 @@
 
     function manualSync() {
       if (!currentToken) return;
+      haptic(12);
       setSyncing(true);
       callApi('getAllData', currentToken)
         .then(all => { applyAll(all, true); showToast('Synced!'); playSound('pop'); })
@@ -1259,7 +1388,7 @@
 
     function copyWalletNumber() {
       const num = document.getElementById('walletNumber').textContent.trim();
-      navigator.clipboard.writeText(num).then(() => { playSound('pop'); showToast('Number copied!'); }).catch(() => showToast('Could not copy', true));
+      navigator.clipboard.writeText(num).then(() => { playSound('pop'); haptic(12); showToast('Number copied!'); }).catch(() => showToast('Could not copy', true));
     }
 
     function copyFundSummary() {
@@ -1303,6 +1432,7 @@
     }
 
     function spinConsequence(game) {
+      haptic(20);
       const expList = latestData?.consequences?.expense || [];
       const fitList = latestData?.consequences?.fitness || [];
       const unified = [...expList, ...fitList];
@@ -1317,7 +1447,7 @@
           const pick = list[Math.floor(Math.random() * list.length)];
           out.textContent = '🎉 ' + pick;
           document.getElementById(game === 'Fitness' ? 'settingFitConsequence' : 'settingConsequence').value = pick;
-          playSound('win'); fireConfetti();
+          playSound('win'); haptic([20, 40, 20]); fireConfetti();
         }
       }, 70);
     }
@@ -1362,12 +1492,33 @@
 
     function toggleWrapped() {
       if (!latestData?.wrapped) return;
-      const w = latestData.wrapped;
+      const w = latestData.wrapped, f = latestData.fund, g = latestData.game, fit = latestData.fitness, ious = latestData.ious;
       document.getElementById('wrappedContent').innerHTML = `
         <div class="tx-item"><span>🏆 Best Savings Month</span><strong>${w.bestMonth}</strong></div>
         <div class="tx-item"><span>💸 Current Top Spender</span><strong>${displayName(w.biggestSpender)}</strong></div>
         <div class="tx-item"><span>🔥 Top Running Streak</span><strong>${w.topRunner}</strong></div>
         <div class="tx-item"><span>🎲 Rounds Completed</span><strong>${w.roundsPlayed}</strong></div>`;
+
+      const mKm = fit.allTimeKm?.Mark || fit.totals.Mark || 0;
+      const fKm = fit.allTimeKm?.Francis || fit.totals.Francis || 0;
+      document.getElementById('h2hTable').innerHTML = `
+        <thead><tr><th>Stat</th><th>${displayName('Mark')}</th><th>${displayName('Francis')}</th></tr></thead>
+        <tbody>
+          <tr><td>Total Saved</td><td>${formatPHP(f.balances.Mark || 0)}</td><td>${formatPHP(f.balances.Francis || 0)}</td></tr>
+          <tr><td>Total KM Run</td><td>${formatKm(mKm)}</td><td>${formatKm(fKm)}</td></tr>
+          <tr><td>Game Wins</td><td>${g.wins?.Mark || 0}</td><td>${g.wins?.Francis || 0}</td></tr>
+        </tbody>`;
+
+      const maxStreak = Math.max(fit.streaks?.Mark || 0, fit.streaks?.Francis || 0);
+      const trophies = [
+        { ok: f.totalBalance >= 5000, label: '💵 First ₱5k Saved' },
+        { ok: f.totalBalance >= f.goal / 2, label: '🚀 Halfway to Goal' },
+        { ok: maxStreak >= 4, label: '🔥 4-Week Run Streak' },
+        { ok: (ious.markOwesFrancis || 0) === 0, label: '🤝 Zero-Debt Balance' },
+        { ok: (g.wins?.Mark || 0) + (g.wins?.Francis || 0) >= 3, label: '🎲 3+ Rounds Played' },
+        { ok: mKm + fKm >= 50, label: '🏃 50 km Combined' }
+      ];
+      document.getElementById('trophyGrid').innerHTML = trophies.map(t => `<div class="trophy-chip ${t.ok ? 'unlocked' : ''}">${t.label}</div>`).join('');
       document.getElementById('wrappedModal').classList.add('open');
     }
 
@@ -1395,6 +1546,7 @@
     }
 
     applyPrefs();
+    updateOnlineStatus();
 
     (function bootApp() {
       const savedToken = localStorage.getItem('mf_session_token');
@@ -1479,6 +1631,7 @@
     });
 
     function switchTab(tab, btn) {
+      haptic(8);
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('tab-' + tab).classList.add('active');
@@ -1527,7 +1680,14 @@
     /* ==================== RENDERERS ==================== */
     function renderFund(data) {
       const pct = Math.min(100, Math.round((data.totalBalance / data.goal) * 100)), perGoal = data.goal / 2;
-      let html = `<div class="card card-hero"><div class="card-label">Total Combined Fund</div><div class="card-value">${formatPHP(data.totalBalance)}</div><div class="progress-wrap"><div class="progress-bar" style="width:${pct}%; background:#34d399;"></div></div><div class="progress-meta"><span>${pct}% of ${formatPHP(data.goal)}</span><span>${pct >= 100 ? 'Goal hit!' : formatPHP(data.goal - data.totalBalance) + ' left'}</span></div></div>`;
+      const monthNow = new Date().getMonth() + 1;
+      const expectedByNow = Math.min(data.goal, Math.round((data.goal / 12) * monthNow));
+      const paceDiff = data.totalBalance - expectedByNow;
+      const paceHtml = paceDiff >= 0
+        ? `<span class="pace-pill">✓ ${paceDiff === 0 ? 'Right on pace' : formatPHP(paceDiff) + ' ahead of pace'}</span>`
+        : `<span class="pace-pill behind">⚠ ${formatPHP(Math.abs(paceDiff))} behind pace</span>`;
+
+      let html = `<div class="card card-hero"><div class="card-label">Total Combined Fund</div><div class="card-value">${formatPHP(data.totalBalance)}</div><div class="progress-wrap"><div class="progress-bar" style="width:${pct}%; background:#34d399;"></div></div><div class="progress-meta"><span>${pct}% of ${formatPHP(data.goal)}</span><span>${pct >= 100 ? 'Goal hit!' : formatPHP(data.goal - data.totalBalance) + ' left'}</span></div>${paceHtml}</div>`;
       ['Mark', 'Francis'].forEach(p => {
         const b = data.balances[p] || 0, pPct = Math.min(100, Math.round((b / perGoal) * 100));
         html += `<div class="card"><div class="card-header"><span class="card-label">${displayName(p)}'s Share${youTag(p)}</span><span class="avatar ${getAvatarClass(p)}">${getAvatarText(p)}</span></div><div class="card-value">${formatPHP(b)}</div><div class="progress-wrap"><div class="progress-bar" style="width:${pPct}%; background:${p === 'Mark' ? 'var(--primary)' : '#f59e0b'};"></div></div><div class="progress-meta"><span>${pPct}% of ${formatPHP(perGoal)}</span><span>${pPct >= 100 ? 'Goal hit!' : formatPHP(perGoal - b) + ' left'}</span></div></div>`;
@@ -1557,10 +1717,18 @@
         });
       }
 
+      const q = (document.getElementById('fundSearch')?.value || '').trim().toLowerCase();
+      const filtered = (data.transactions || []).filter(tx => {
+        if (activeFilters.fund === 'mine' && tx.person !== currentUser) return false;
+        if (activeFilters.fund === 'partner' && tx.person === currentUser) return false;
+        if (q && !(tx.note + ' ' + tx.person + ' ' + tx.date + ' ' + tx.type).toLowerCase().includes(q)) return false;
+        return true;
+      });
+
       const tb = document.getElementById('txTableBody'), ml = document.getElementById('txMobileList');
       tb.innerHTML = ''; ml.innerHTML = '';
-      if (!data.transactions.length) { ml.innerHTML = '<div class="empty-state">No transactions yet — log your first deposit above.</div>'; return; }
-      data.transactions.forEach(tx => {
+      if (!filtered.length) { ml.innerHTML = '<div class="empty-state">No matching transactions.</div>'; return; }
+      filtered.forEach(tx => {
         const isNeg = tx.type === 'Withdrawal', cls = isNeg ? 'amt-neg' : 'amt-pos', s = isNeg ? '-' : '+';
         const mineCls = tx.person === currentUser ? 'is-mine' : '';
         const flag = `<button class="flag-btn" onclick="requestVoid('Transactions',${tx.rowIndex},'${tx.person} ${s}₱${tx.amount}')">Flag</button>`;
@@ -1603,18 +1771,27 @@
         });
       }
 
+      const q = (document.getElementById('expSearch')?.value || '').trim().toLowerCase();
+      const filtered = (data.expenses || []).filter(ex => {
+        if (activeFilters.exp === 'mine' && ex.person !== currentUser) return false;
+        if (activeFilters.exp === 'partner' && ex.person === currentUser) return false;
+        if (q && !(ex.note + ' ' + ex.category + ' ' + ex.person + ' ' + ex.date).toLowerCase().includes(q)) return false;
+        return true;
+      });
+
       const tb = document.getElementById('expTableBody'), ml = document.getElementById('expMobileList');
       tb.innerHTML = ''; ml.innerHTML = '';
-      if (!data.expenses.length) { ml.innerHTML = '<div class="empty-state">No expenses yet in this window.</div>'; }
+      if (!filtered.length) { ml.innerHTML = '<div class="empty-state">No matching expenses in this window.</div>'; }
       else {
-        data.expenses.forEach(ex => {
+        filtered.forEach(ex => {
           const badge = renderAIBadge(ex.aiStatus, ex.aiNote);
           const link = ex.proofUrl ? `<a class="proof-link" href="${ex.proofUrl}" target="_blank">Receipt</a>` : '';
           const flag = `<button class="flag-btn" onclick="requestVoid('Expenses',${ex.rowIndex},'${ex.person} ₱${ex.amount}')">Flag</button>`;
           const cat = `<span class="cat-tag">${ex.category || 'Other'}</span>`;
           const mineCls = ex.person === currentUser ? 'is-mine' : '';
-          tb.innerHTML += `<tr><td>${ex.date}</td><td>${displayName(ex.person)}${youTag(ex.person)}</td><td>${ex.note || 'Expense'} ${cat}${badge}${link}${flag}</td><td><span class="amount-pill amt-neutral">${formatPHP(ex.amount)}</span></td></tr>`;
-          ml.innerHTML += `<div class="tx-item ${mineCls}"><div class="tx-left"><span class="avatar ${getAvatarClass(ex.person)}">${getAvatarText(ex.person)}</span><div><div class="tx-title">${ex.note || 'Expense'} ${cat}${badge}</div><div class="tx-meta">${displayName(ex.person)}${youTag(ex.person)} • ${ex.date}${link}${flag}</div></div></div><span class="amount-pill amt-neutral">${formatPHP(ex.amount)}</span></div>`;
+          const ts = ex.uploadedAt || ex.date;
+          tb.innerHTML += `<tr><td>${ts}</td><td>${displayName(ex.person)}${youTag(ex.person)}</td><td>${ex.note || 'Expense'} ${cat}${badge}${link}${flag}</td><td><span class="amount-pill amt-neutral">${formatPHP(ex.amount)}</span></td></tr>`;
+          ml.innerHTML += `<div class="tx-item ${mineCls}"><div class="tx-left"><span class="avatar ${getAvatarClass(ex.person)}">${getAvatarText(ex.person)}</span><div><div class="tx-title">${ex.note || 'Expense'} ${cat}${badge}</div><div class="tx-meta">${displayName(ex.person)}${youTag(ex.person)} • ${ts}${link}${flag}</div></div></div><span class="amount-pill amt-neutral">${formatPHP(ex.amount)}</span></div>`;
         });
       }
 
@@ -1653,8 +1830,9 @@
         const link = r.proofUrl ? `<a class="proof-link" href="${r.proofUrl}" target="_blank">Proof</a>` : '';
         const flag = `<button class="flag-btn" onclick="requestVoid('Runs',${r.rowIndex},'${r.person} ${r.km}km')">Flag</button>`;
         const mineCls = r.person === currentUser ? 'is-mine' : '';
-        tb.innerHTML += `<tr><td>${r.date}</td><td>${displayName(r.person)}${youTag(r.person)}</td><td>${r.note || 'Run'} ${badge}${link}${flag}</td><td><span class="amount-pill amt-teal">${formatKm(r.km)}</span></td></tr>`;
-        ml.innerHTML += `<div class="tx-item ${mineCls}"><div class="tx-left"><span class="avatar ${getAvatarClass(r.person)}">${getAvatarText(r.person)}</span><div><div class="tx-title">${r.note || 'Run'} ${badge}</div><div class="tx-meta">${displayName(r.person)}${youTag(r.person)} • ${r.date}${link}${flag}</div></div></div><span class="amount-pill amt-teal">${formatKm(r.km)}</span></div>`;
+        const ts = r.uploadedAt || r.date;
+        tb.innerHTML += `<tr><td>${ts}</td><td>${displayName(r.person)}${youTag(r.person)}</td><td>${r.note || 'Run'} ${badge}${link}${flag}</td><td><span class="amount-pill amt-teal">${formatKm(r.km)}</span></td></tr>`;
+        ml.innerHTML += `<div class="tx-item ${mineCls}"><div class="tx-left"><span class="avatar ${getAvatarClass(r.person)}">${getAvatarText(r.person)}</span><div><div class="tx-title">${r.note || 'Run'} ${badge}</div><div class="tx-meta">${displayName(r.person)}${youTag(r.person)} • ${ts}${link}${flag}</div></div></div><span class="amount-pill amt-teal">${formatKm(r.km)}</span></div>`;
       });
     }
 
@@ -1677,8 +1855,17 @@
       document.getElementById('iouBalanceCard').textContent = bal === 0 ? 'All settled up! 🎉' : (bal > 0 ? `${displayName('Mark')} owes ${displayName('Francis')} ${formatPHP(bal)}` : `${displayName('Francis')} owes ${displayName('Mark')} ${formatPHP(Math.abs(bal))}`);
       const hasOpen = ious.items.some(io => io.status === 'OPEN' && io.splitType !== 'TREAT');
       document.getElementById('settleAllBtn').style.display = hasOpen ? 'inline-block' : 'none';
-      document.getElementById('iouList').innerHTML = ious.items.length
-        ? ious.items.map(io => {
+
+      const q = (document.getElementById('iouSearch')?.value || '').trim().toLowerCase();
+      const filtered = (ious.items || []).filter(io => {
+        if (activeFilters.iou === 'open' && (io.status !== 'OPEN' || io.splitType === 'TREAT')) return false;
+        if (activeFilters.iou === 'mine' && io.paidBy !== currentUser) return false;
+        if (q && !(io.note + ' ' + io.paidBy + ' ' + io.date).toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('iouList').innerHTML = filtered.length
+        ? filtered.map(io => {
             const tagMap = { SPLIT: '50/50', LENT: 'Lent 100%', TREAT: 'Treat' };
             const tag = `<span class="cat-tag">${tagMap[io.splitType] || '50/50'}</span>`;
             const mineCls = io.paidBy === currentUser ? 'is-mine' : '';
@@ -1689,7 +1876,7 @@
                   : '<span class="amount-pill amt-pos">Settled</span>');
             return `<div class="tx-item ${mineCls}"><div><div class="tx-title">${io.note} ${tag}</div><div class="tx-meta">${displayName(io.paidBy)}${youTag(io.paidBy)} paid ${formatPHP(io.amount)} • ${io.date}</div></div>${action}</div>`;
           }).join('')
-        : '<div class="empty-state">No shared expenses or IOUs yet.</div>';
+        : '<div class="empty-state">No matching IOUs.</div>';
     }
 
     function renderApprovals(list) {
@@ -1705,35 +1892,35 @@
     document.getElementById('txForm').addEventListener('submit', e => {
       e.preventDefault(); const btn = document.getElementById('submitBtn'); btn.disabled = true; btn.textContent = 'Saving...';
       callApi('addTransaction', currentToken, { type: document.getElementById('type').value, amount: document.getElementById('amount').value, note: document.getElementById('note').value })
-        .then(d => { renderFund(d); document.getElementById('note').value = ''; playSound('win'); showToast('Savings logged!', false, { sheetName: 'Transactions', rowIndex: d.lastRowIndex }); fireConfetti(); })
+        .then(d => { renderFund(d); document.getElementById('note').value = ''; playSound('win'); haptic(20); showToast('Savings logged!', false, { sheetName: 'Transactions', rowIndex: d.lastRowIndex }); fireConfetti(); })
         .catch(err => showToast(err.message, true))
-        .finally(() => { btn.disabled = false; btn.textContent = 'Save Transaction'; });
+        .finally(() => { btn.disabled = !navigator.onLine; btn.textContent = 'Save Transaction'; });
     });
 
     document.getElementById('expForm').addEventListener('submit', async e => {
       e.preventDefault(); const btn = document.getElementById('expSubmitBtn'); btn.disabled = true; btn.textContent = 'Checking proof...';
       const proof = await compressImage(document.getElementById('expProof').files[0]);
       callApi('addExpense', currentToken, { amount: document.getElementById('expAmount').value, category: document.getElementById('expCategory').value, note: document.getElementById('expNote').value, proof })
-        .then(d => { renderGame(d, latestData?.fitness?.shields); document.getElementById('expAmount').value = ''; document.getElementById('expNote').value = ''; document.getElementById('expProof').value = ''; playSound('pop'); showToast('Expense logged!', false, { sheetName: 'Expenses', rowIndex: d.lastRowIndex }); })
+        .then(d => { renderGame(d, latestData?.fitness?.shields); document.getElementById('expAmount').value = ''; document.getElementById('expNote').value = ''; document.getElementById('expProof').value = ''; playSound('pop'); haptic(15); showToast('Expense logged!', false, { sheetName: 'Expenses', rowIndex: d.lastRowIndex }); })
         .catch(err => showToast(err.message, true))
-        .finally(() => { btn.disabled = false; btn.textContent = 'Add Expense'; });
+        .finally(() => { btn.disabled = !navigator.onLine; btn.textContent = 'Add Expense'; });
     });
 
     document.getElementById('runForm').addEventListener('submit', async e => {
       e.preventDefault(); const btn = document.getElementById('runSubmitBtn'); btn.disabled = true; btn.textContent = 'Checking proof...';
       const proof = await compressImage(document.getElementById('runProof').files[0]);
       callApi('addRun', currentToken, { km: document.getElementById('runKm').value, note: document.getElementById('runNote').value, proof })
-        .then(d => { renderFitness(d); document.getElementById('runKm').value = ''; document.getElementById('runNote').value = ''; document.getElementById('runProof').value = ''; playSound('win'); showToast('Run logged!', false, { sheetName: 'Runs', rowIndex: d.lastRowIndex }); fireConfetti(); })
+        .then(d => { renderFitness(d); document.getElementById('runKm').value = ''; document.getElementById('runNote').value = ''; document.getElementById('runProof').value = ''; playSound('win'); haptic(20); showToast('Run logged!', false, { sheetName: 'Runs', rowIndex: d.lastRowIndex }); fireConfetti(); })
         .catch(err => showToast(err.message, true))
-        .finally(() => { btn.disabled = false; btn.textContent = 'Log Run'; });
+        .finally(() => { btn.disabled = !navigator.onLine; btn.textContent = 'Log Run'; });
     });
 
     document.getElementById('conForm').addEventListener('submit', e => {
       e.preventDefault(); const btn = document.getElementById('conSubmitBtn'); btn.disabled = true; btn.textContent = 'Adding...';
       callApi('addConsequence', currentToken, document.getElementById('conGame').value, document.getElementById('conText').value)
-        .then(c => { latestData.consequences = c; renderConsequences(c); document.getElementById('conText').value = ''; playSound('pop'); showToast('Added to shared pool!'); })
+        .then(c => { latestData.consequences = c; renderConsequences(c); document.getElementById('conText').value = ''; playSound('pop'); haptic(12); showToast('Added to shared pool!'); })
         .catch(err => showToast(err.message, true))
-        .finally(() => { btn.disabled = false; btn.textContent = 'Add to Shared Pool'; });
+        .finally(() => { btn.disabled = !navigator.onLine; btn.textContent = 'Add to Shared Pool'; });
     });
     function delConsequence(rowIndex) {
       callApi('deleteConsequence', currentToken, rowIndex)
@@ -1744,9 +1931,9 @@
     document.getElementById('itinForm').addEventListener('submit', e => {
       e.preventDefault(); const btn = document.getElementById('itinSubmitBtn'); btn.disabled = true; btn.textContent = 'Saving...';
       callApi('addItineraryItem', currentToken, { date: document.getElementById('itinDate').value, item: document.getElementById('itinItem').value, cost: document.getElementById('itinCost').value })
-        .then(() => { document.getElementById('itinItem').value = ''; document.getElementById('itinCost').value = '0'; playSound('pop'); refreshAll(); showToast('Added to trip plan!'); })
+        .then(() => { document.getElementById('itinItem').value = ''; document.getElementById('itinCost').value = '0'; playSound('pop'); haptic(12); refreshAll(); showToast('Added to trip plan!'); })
         .catch(err => showToast(err.message, true))
-        .finally(() => { btn.disabled = false; btn.textContent = 'Add to Trip Plan'; });
+        .finally(() => { btn.disabled = !navigator.onLine; btn.textContent = 'Add to Trip Plan'; });
     });
 
     document.getElementById('iouForm').addEventListener('submit', e => {
@@ -1757,12 +1944,13 @@
         splitType: document.getElementById('iouSplitType').value,
         note: document.getElementById('iouNote').value
       })
-        .then(() => { document.getElementById('iouAmount').value = ''; document.getElementById('iouNote').value = ''; updateIouPreview(); playSound('pop'); refreshAll(); showToast('Expense logged!'); })
+        .then(() => { document.getElementById('iouAmount').value = ''; document.getElementById('iouNote').value = ''; updateIouPreview(); playSound('pop'); haptic(12); refreshAll(); showToast('Expense logged!'); })
         .catch(err => showToast(err.message, true))
-        .finally(() => { btn.disabled = false; btn.textContent = 'Log Expense / IOU'; });
+        .finally(() => { btn.disabled = !navigator.onLine; btn.textContent = 'Log Expense / IOU'; });
     });
 
     function settleIou(rowIndex) {
+      haptic(12);
       callApi('settleIouItem', currentToken, rowIndex)
         .then(() => { playSound('pop'); refreshAll(); showToast('Marked settled!'); })
         .catch(err => showToast(err.message, true));
@@ -1778,7 +1966,7 @@
     function executeSettleAll() {
       const btn = document.getElementById('confirmSettleBtn'); btn.disabled = true; btn.textContent = 'Settling...';
       callApi('settleAllIous', currentToken)
-        .then(() => { document.getElementById('confirmModal').classList.remove('open'); playSound('win'); refreshAll(); showToast('All open IOUs settled!'); fireConfetti(); })
+        .then(() => { document.getElementById('confirmModal').classList.remove('open'); playSound('win'); haptic([20,40,20]); refreshAll(); showToast('All open IOUs settled!'); fireConfetti(); })
         .catch(err => showToast(err.message, true))
         .finally(() => { btn.disabled = false; btn.textContent = 'Yes, Settle All'; });
     }
@@ -1834,7 +2022,7 @@
     }
     function handleDecision(id, decision) {
       callApi('decideApproval', currentToken, id, decision)
-        .then(all => { applyAll(all, true); showToast(decision === 'APPROVE' ? 'Approved & applied!' : 'Rejected.'); if (decision === 'APPROVE') { playSound('win'); fireConfetti(); } })
+        .then(all => { applyAll(all, true); showToast(decision === 'APPROVE' ? 'Approved & applied!' : 'Rejected.'); if (decision === 'APPROVE') { playSound('win'); haptic([20,40,20]); fireConfetti(); } })
         .catch(err => showToast(err.message, true));
     }
 
