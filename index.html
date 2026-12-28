@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#4f46e5">
   <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
   <title>FM 2027 Goal Tracker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -208,9 +209,7 @@
     .pill-btn:active { transform: scale(0.95); }
 
     /* Cross-Tab Mini Summary Strip */
-    .mini-strip {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px;
-    }
+    .mini-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
     .mini-pill {
       padding: 9px 10px; border-radius: 14px; border: 1px solid var(--border);
       background: var(--surface); backdrop-filter: blur(12px); box-shadow: var(--shadow-card);
@@ -234,10 +233,7 @@
     @media (min-width: 860px) { .fab-btn { display: none !important; } }
 
     /* Mobile Bottom-Sheet Form Styling */
-    .sheet-backdrop {
-      display: none; position: fixed; inset: 0; background: rgba(15,23,42,.5);
-      backdrop-filter: blur(4px); z-index: 940;
-    }
+    .sheet-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.5); backdrop-filter: blur(4px); z-index: 940; }
     .sheet-backdrop.open { display: block; }
     .sheet-handle { display: none; width: 42px; height: 4px; border-radius: 99px; background: var(--border-soft); margin: 0 auto 12px; }
     .form-card-close { display: none; }
@@ -432,6 +428,24 @@
       display: none; overflow-wrap: anywhere;
     }
     .iou-preview.show { display: block; }
+
+    /* Clearer IOU Settle & Partial Pay Styles */
+    .tx-item.iou-open { border-left: 4px solid #f59e0b; background: var(--surface-solid); }
+    .tx-item.iou-settled { opacity: 0.68; }
+    .iou-row-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; flex-wrap: wrap; }
+    .btn-settle {
+      padding: 7px 13px; border-radius: 999px; border: none;
+      background: var(--teal-grad); color: #fff; font-size: 0.76rem; font-weight: 800;
+      cursor: pointer; box-shadow: 0 4px 12px -4px rgba(13, 148, 136, 0.55);
+      transition: transform .15s ease; white-space: nowrap;
+    }
+    .btn-settle:active { transform: scale(0.94); }
+    .btn-part {
+      padding: 6px 11px; border-radius: 999px; border: 1.5px solid var(--border-soft);
+      background: var(--surface-subtle); color: var(--text-main); font-size: 0.74rem;
+      font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .btn-part:active { transform: scale(0.94); }
 
     /* Badges & Scoreboard inside Wrapped Modal */
     .trophy-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
@@ -708,7 +722,6 @@
 
     <!-- TAB 1: VACATION FUND -->
     <div id="tab-fund" class="tab-panel active">
-      <!-- Cross-Tab Mini-Summary Strip -->
       <div class="mini-strip" id="miniStrip">
         <button type="button" class="mini-pill" onclick="switchTabByName('game')">
           <div class="mini-pill-lbl">💸 Game Gap</div>
@@ -1022,6 +1035,28 @@
     </div>
   </div>
 
+  <!-- Partial Payment Modal -->
+  <div class="modal-backdrop" id="partialIouModal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-card">
+      <h2 class="section-title">Record Partial Payment</h2>
+      <p id="partialIouDesc" style="font-size:0.84rem; color:var(--text-muted); margin:-4px 0 12px;"></p>
+      <form id="partialIouForm">
+        <div class="form-group">
+          <label>Amount Paid Back (₱)</label>
+          <input type="number" id="partialIouAmount" step="0.01" min="0.01" placeholder="e.g., 500" required>
+          <div class="quick-amounts">
+            <button type="button" class="chip" id="partialHalfBtn">50%</button>
+            <button type="button" class="chip" id="partialFullBtn">Full Owed</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="pill-btn" style="padding:12px;" onclick="document.getElementById('partialIouModal').classList.remove('open')">Cancel</button>
+          <button type="submit" class="btn-primary btn-teal" id="partialIouSubmitBtn">Save Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Settings & Customization Modal -->
   <div class="modal-backdrop" id="settingsModal" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-card">
@@ -1187,6 +1222,7 @@
     let prefs = Object.assign({}, DEFAULT_PREFS, JSON.parse(localStorage.getItem('mf_prefs') || '{}'));
     let activeFilters = { fund: 'all', exp: 'all', iou: 'all' };
     let currentTabName = 'fund';
+    let activePartialRow = null;
 
     const displayName = (u) => u === 'Mark' ? (prefs.nickMark || 'Mark') : (u === 'Francis' ? (prefs.nickFrancis || 'Francis') : u);
     const youTag = (person) => person === currentUser ? '<span class="you-badge">You</span>' : '';
@@ -1694,7 +1730,6 @@
       updateLastSyncedLabel();
       if (currentUser) { document.getElementById('activeUserBadge').textContent = displayName(currentUser); updateSidebarStates(); }
 
-      // Update Mini-Summary Strip on Fund Tab
       const gap = Math.abs((all.game.totals.Mark || 0) - (all.game.totals.Francis || 0));
       document.getElementById('miniGameVal').textContent = formatPHP(gap);
       const myKm = all.fitness.totals[currentUser] || 0;
@@ -1888,9 +1923,28 @@
             const tagMap = { SPLIT: '50/50', LENT: 'Lent 100%', TREAT: 'Treat' };
             const tag = `<span class="cat-tag">${tagMap[io.splitType] || '50/50'}</span>`;
             const mineCls = io.paidBy === currentUser ? 'is-mine' : '';
-            const action = io.splitType === 'TREAT' ? '<span class="amount-pill amt-neutral">Free</span>'
-              : (io.status === 'OPEN' ? `<button class="pill-btn" onclick="settleIou(${io.rowIndex})">Settle</button>` : '<span class="amount-pill amt-pos">Settled</span>');
-            return `<div class="tx-item ${mineCls}"><div class="tx-main"><div><div class="tx-title">${io.note} ${tag}</div><div class="tx-meta">${displayName(io.paidBy)}${youTag(io.paidBy)} paid ${formatPHP(io.amount)} • ${io.date}</div></div>${action}</div></div>`;
+            const isOpen = io.status === 'OPEN' && io.splitType !== 'TREAT';
+            const stateCls = isOpen ? 'iou-open' : (io.status === 'SETTLED' ? 'iou-settled' : '');
+            const owed = io.splitType === 'LENT' ? io.amount : io.amount / 2;
+            const owedMeta = isOpen ? ` • Owes ${formatPHP(owed)}` : '';
+            const safeNote = (io.note || 'IOU').replace(/'/g, "\\'");
+            const action = io.splitType === 'TREAT'
+              ? '<span class="amount-pill amt-neutral">Free</span>'
+              : (isOpen
+                  ? `<div class="iou-row-actions">
+                       <button type="button" class="btn-part" onclick="event.stopPropagation();openPartialIou(${io.rowIndex}, ${owed}, '${safeNote}')">Part Pay</button>
+                       <button type="button" class="btn-settle" onclick="event.stopPropagation();settleIou(${io.rowIndex})">✓ Settle</button>
+                     </div>`
+                  : '<span class="amount-pill amt-pos">✓ Settled</span>');
+            return `<div class="tx-item ${mineCls} ${stateCls}">
+              <div class="tx-main">
+                <div style="min-width:0; flex:1 1 150px;">
+                  <div class="tx-title">${io.note} ${tag}</div>
+                  <div class="tx-meta">${displayName(io.paidBy)}${youTag(io.paidBy)} paid ${formatPHP(io.amount)}${owedMeta} • ${io.date}</div>
+                </div>
+                ${action}
+              </div>
+            </div>`;
           }).join('')
         : '<div class="empty-state">No matching IOUs. Tap + to add one.</div>';
     }
@@ -1954,6 +2008,34 @@
     });
 
     function settleIou(rowIndex) { haptic(12); callApi('settleIouItem', currentToken, rowIndex).then(() => { playSound('pop'); refreshAll(); showToast('Marked settled!'); }).catch(err => showToast(err.message, true)); }
+
+    function openPartialIou(rowIndex, owedAmt, note) {
+      activePartialRow = rowIndex;
+      const amtInput = document.getElementById('partialIouAmount');
+      document.getElementById('partialIouDesc').textContent = `"${note}" — Currently owed: ${formatPHP(owedAmt)}`;
+      amtInput.value = '';
+      document.getElementById('partialHalfBtn').onclick = () => { amtInput.value = (owedAmt / 2).toFixed(2); };
+      document.getElementById('partialFullBtn').onclick = () => { amtInput.value = owedAmt.toFixed(2); };
+      document.getElementById('partialIouModal').classList.add('open');
+      setTimeout(() => amtInput.focus(), 120);
+    }
+
+    document.getElementById('partialIouForm').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!activePartialRow) return;
+      const btn = document.getElementById('partialIouSubmitBtn');
+      const amt = document.getElementById('partialIouAmount').value;
+      btn.disabled = true; btn.textContent = 'Saving...';
+      callApi('recordPartialIouPayment', currentToken, activePartialRow, amt)
+        .then(() => {
+          document.getElementById('partialIouModal').classList.remove('open');
+          playSound('pop'); haptic(15); refreshAll();
+          showToast('Partial payment recorded!');
+        })
+        .catch(err => showToast(err.message, true))
+        .finally(() => { btn.disabled = false; btn.textContent = 'Save Payment'; });
+    });
+
     function openConfirmSettleAll() {
       const bal = latestData?.ious?.markOwesFrancis || 0;
       const line = bal === 0 ? 'All items are already balanced.' : (bal > 0 ? `Current balance: ${displayName('Mark')} owes ${displayName('Francis')} ${formatPHP(bal)}.` : `Current balance: ${displayName('Francis')} owes ${displayName('Mark')} ${formatPHP(Math.abs(bal))}.`);
