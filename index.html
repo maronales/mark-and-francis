@@ -392,7 +392,10 @@
             <div class="card-label">Monthly Savings & Payout Checklist</div>
             <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">₱500 × 2 payouts each per month</div>
           </div>
-          <button class="pill-btn" onclick="proposeFundGoal()">🎯 Propose Goal</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="pill-btn" onclick="document.getElementById('qrModal').classList.add('open')">💳 Pay / QR</button>
+            <button class="pill-btn" onclick="proposeFundGoal()">🎯 Propose Goal</button>
+          </div>
         </div>
         <div style="height:190px; margin:14px 0;"><canvas id="savingsChart"></canvas></div>
         <div class="checklist-grid" id="payoutChecklist"></div>
@@ -579,7 +582,7 @@
       </div>
     </div>
 
-    <!-- TAB 5: TRIP & IOU -->
+    <!-- TAB 5: TRIP & EXPANDED IOU -->
     <div id="tab-trip" class="tab-panel">
       <div class="summary-grid" id="tripSummaryGrid"></div>
       <div class="main-grid">
@@ -595,14 +598,21 @@
         </div>
 
         <div class="card">
-          <h2 class="section-title">IOU / Split-Bill (50/50)</h2>
+          <h2 class="section-title">IOU / Shared Expenses / Lent</h2>
           <div id="iouBalanceCard" style="padding:12px 14px; border-radius:12px; background:var(--surface-subtle); font-weight:800; margin-bottom:12px;">All settled!</div>
           <form id="iouForm">
             <div class="form-row">
-              <div class="form-group"><label>Bill Total (₱)</label><input type="number" id="iouAmount" step="0.01" min="0.01" placeholder="400" required></div>
-              <div class="form-group"><label>Note</label><input type="text" id="iouNote" placeholder="e.g., Grab / Dinner"></div>
+              <div class="form-group"><label>Amount (₱)</label><input type="number" id="iouAmount" step="0.01" min="0.01" placeholder="400" required></div>
+              <div class="form-group"><label>Type</label>
+                <select id="iouSplitType">
+                  <option value="SPLIT">50/50 Split</option>
+                  <option value="LENT">Lent / Full Owe (100%)</option>
+                  <option value="TREAT">Treat (Free)</option>
+                </select>
+              </div>
             </div>
-            <button type="submit" class="btn-primary btn-teal">Log Shared Bill You Paid</button>
+            <div class="form-group"><label>Note / Item</label><input type="text" id="iouNote" placeholder="e.g., Grab, Dinner, Borrowed cash"></div>
+            <button type="submit" class="btn-primary btn-teal">Log Expense / IOU</button>
           </form>
           <div id="iouList" class="mobile-list" style="margin-top:14px;"></div>
         </div>
@@ -615,6 +625,22 @@
         <h2 class="section-title">Pending Mutual Approvals</h2>
         <div id="approvalsList" class="mobile-list" style="display:flex;"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- QR Payment Modal -->
+  <div class="modal-backdrop" id="qrModal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-card" style="text-align:center;">
+      <h2 class="section-title">Scan to Send Money</h2>
+      <div style="background:#fff; padding:12px; border-radius:16px; display:inline-block; margin-bottom:14px;">
+        <img src="qr.png" alt="Payment QR Code" style="width:220px; height:220px; object-fit:contain; display:block;">
+      </div>
+      <div style="font-size:0.78rem; color:var(--text-muted); font-weight:700; text-transform:uppercase; letter-spacing:0.05em;">GCash / Wallet Number</div>
+      <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin:8px 0 16px;">
+        <span id="walletNumber" style="font-size:1.1rem; font-weight:800; letter-spacing:0.04em;">0963-527-0412</span>
+        <button type="button" class="pill-btn" onclick="copyWalletNumber()">Copy</button>
+      </div>
+      <button class="btn-primary" onclick="document.getElementById('qrModal').classList.remove('open')">Close</button>
     </div>
   </div>
 
@@ -667,6 +693,13 @@
 
     if (localStorage.getItem('mf_dark') === '1') document.body.classList.add('dark');
     function toggleDark() { document.body.classList.toggle('dark'); localStorage.setItem('mf_dark', document.body.classList.contains('dark') ? '1' : '0'); }
+
+    function copyWalletNumber() {
+      const num = document.getElementById('walletNumber').textContent.trim();
+      navigator.clipboard.writeText(num)
+        .then(() => showToast('Number copied!'))
+        .catch(() => showToast('Could not copy', true));
+    }
 
     function showToast(msg, isError = false, undoInfo = null) {
       const t = document.getElementById('toast');
@@ -1014,8 +1047,17 @@
       const bal = ious.markOwesFrancis;
       document.getElementById('iouBalanceCard').textContent = bal === 0 ? 'All settled up! 🎉' : (bal > 0 ? `Mark owes Francis ${formatPHP(bal)}` : `Francis owes Mark ${formatPHP(Math.abs(bal))}`);
       document.getElementById('iouList').innerHTML = ious.items.length
-        ? ious.items.map(io => `<div class="tx-item"><div><div class="tx-title">${io.note}</div><div class="tx-meta">${io.paidBy} paid ${formatPHP(io.amount)} • ${io.date}</div></div>${io.status === 'OPEN' ? `<button class="pill-btn" onclick="settleIou(${io.rowIndex})">Settle</button>` : '<span class="amount-pill amt-pos">Settled</span>'}</div>`).join('')
-        : '<div class="empty-state">No shared bills yet.</div>';
+        ? ious.items.map(io => {
+            const tagMap = { SPLIT: '50/50', LENT: 'Lent 100%', TREAT: 'Treat' };
+            const tag = `<span class="cat-tag">${tagMap[io.splitType] || '50/50'}</span>`;
+            const action = io.splitType === 'TREAT'
+              ? '<span class="amount-pill amt-neutral">Free</span>'
+              : (io.status === 'OPEN'
+                  ? `<button class="pill-btn" onclick="settleIou(${io.rowIndex})">Settle</button>`
+                  : '<span class="amount-pill amt-pos">Settled</span>');
+            return `<div class="tx-item"><div><div class="tx-title">${io.note} ${tag}</div><div class="tx-meta">${io.paidBy} paid ${formatPHP(io.amount)} • ${io.date}</div></div>${action}</div>`;
+          }).join('')
+        : '<div class="empty-state">No shared expenses or IOUs yet.</div>';
     }
 
     function renderApprovals(list) {
@@ -1072,8 +1114,12 @@
 
     document.getElementById('iouForm').addEventListener('submit', e => {
       e.preventDefault();
-      callApi('addIouItem', currentToken, { amount: document.getElementById('iouAmount').value, note: document.getElementById('iouNote').value })
-        .then(() => { document.getElementById('iouAmount').value = ''; document.getElementById('iouNote').value = ''; refreshAll(); showToast('Shared bill logged!'); })
+      callApi('addIouItem', currentToken, {
+        amount: document.getElementById('iouAmount').value,
+        splitType: document.getElementById('iouSplitType').value,
+        note: document.getElementById('iouNote').value
+      })
+        .then(() => { document.getElementById('iouAmount').value = ''; document.getElementById('iouNote').value = ''; refreshAll(); showToast('Expense logged!'); })
         .catch(err => showToast(err.message, true));
     });
     function settleIou(rowIndex) {
@@ -1117,6 +1163,10 @@
       callApi('decideApproval', currentToken, id, decision)
         .then(all => { applyAll(all); showToast(decision === 'APPROVE' ? 'Approved & applied!' : 'Rejected.'); if (decision === 'APPROVE') fireConfetti(); })
         .catch(err => showToast(err.message, true));
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
     }
   </script>
 </body>
