@@ -1,6 +1,6 @@
 {
-  "name": "Mark & Francis",
-  "short_name": "M&F",
+  "name": "FM 2027 Goal Tracker",
+  "short_name": "FM Goal Tracker",
   "description": "Shared Fund, Expense Game & Fitness Tracker",
   "start_url": ".",
   "display": "standalone",
