@@ -662,7 +662,7 @@
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <span class="btn-ghost" id="winLossBadge">M 0 – 0 F</span>
-            <button class="btn-ghost" onclick="toggleSettings('settingsDrawer')">⚙️ Rules</button>
+            <button class="btn-ghost" onclick="toggleSettings('settingsDrawer')">⚙️ Rules & Dates</button>
           </div>
         </div>
         <div class="settings-drawer" id="settingsDrawer">
@@ -670,8 +670,13 @@
             <div class="form-group"><label>Gap Threshold (₱)</label><input type="number" id="settingThreshold" min="1" step="1" value="500"></div>
             <div class="form-group"><label>Agreed Consequence</label><input type="text" id="settingConsequence"></div>
           </div>
+          <div class="form-row">
+            <div class="form-group"><label>Start Date/Time</label><input type="datetime-local" id="settingGameStart"></div>
+            <div class="form-group"><label>End Date/Time</label><input type="datetime-local" id="settingGameEnd"></div>
+          </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn-ghost" onclick="proposeGameRule()">Request Rule Change</button>
+            <button type="button" class="btn-ghost" onclick="proposeGameDates()">Request Schedule Change</button>
             <button type="button" class="btn-ghost" style="background:rgba(239,68,68,.9); border-color:transparent;" onclick="proposeNewRound()">Request New Round</button>
           </div>
         </div>
@@ -735,16 +740,21 @@
             <div style="font-size:1.22rem; font-weight:800; margin-top:4px;" id="fitnessGoalDisplay"></div>
             <div style="font-size:0.82rem; color:#ccfbf1; margin-top:4px;" id="fitnessConsequenceDisplay"></div>
           </div>
-          <button class="btn-ghost" onclick="toggleSettings('fitnessDrawer')">⚙️ Goal / Stakes</button>
+          <button class="btn-ghost" onclick="toggleSettings('fitnessDrawer')">⚙️ Goal & Dates</button>
         </div>
         <div class="settings-drawer" id="fitnessDrawer">
           <div class="form-row">
             <div class="form-group"><label>Weekly Target (km each)</label><input type="number" id="settingWeeklyKm" min="0.5" step="0.5" value="10"></div>
             <div class="form-group"><label>Missed-Goal Consequence</label><input type="text" id="settingFitConsequence"></div>
           </div>
+          <div class="form-row">
+            <div class="form-group"><label>Start Date/Time</label><input type="datetime-local" id="settingFitStart"></div>
+            <div class="form-group"><label>End Date/Time</label><input type="datetime-local" id="settingFitEnd"></div>
+          </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn-ghost" onclick="proposeFitnessGoal()">Request Goal Change</button>
             <button type="button" class="btn-ghost" onclick="proposeFitnessConsequence()">Request Consequence Change</button>
+            <button type="button" class="btn-ghost" onclick="proposeFitnessDates()">Request Schedule Change</button>
           </div>
         </div>
       </div>
@@ -776,7 +786,7 @@
           </form>
         </div>
         <div class="card">
-          <h2 class="section-title">This Week's Runs</h2>
+          <h2 class="section-title">This Window's Runs</h2>
           <div class="table-wrap"><table class="desktop-table"><thead><tr><th>Date</th><th>Member</th><th>Note & Proof</th><th>Distance</th></tr></thead><tbody id="runTableBody"></tbody></table></div>
           <div class="mobile-list" id="runMobileList"></div>
         </div>
@@ -1027,6 +1037,20 @@
     let prefs = Object.assign({}, DEFAULT_PREFS, JSON.parse(localStorage.getItem('mf_prefs') || '{}'));
     const displayName = (u) => u === 'Mark' ? (prefs.nickMark || 'Mark') : (u === 'Francis' ? (prefs.nickFrancis || 'Francis') : u);
     const youTag = (person) => person === currentUser ? '<span class="you-badge">You</span>' : '';
+
+    function formatWindowStatus(startAt, endAt) {
+      const now = Date.now();
+      const s = startAt ? new Date(startAt).getTime() : null;
+      const e = endAt ? new Date(endAt).getTime() : null;
+      if (s && now < s) return '⏳ Starts ' + new Date(s).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      if (e && now > e) return '🏁 Ended ' + new Date(e).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      if (e) {
+        const hrs = Math.max(0, Math.floor((e - now) / 3600000));
+        const days = Math.floor(hrs / 24);
+        return days > 0 ? `⏱️ Ends in ${days}d ${hrs % 24}h` : `⏱️ Ends in ${hrs}h`;
+      }
+      return '';
+    }
 
     function updateIouPreview() {
       const box = document.getElementById('iouPreview');
@@ -1549,9 +1573,12 @@
       const s = data.settings;
       document.getElementById('roundLabel').textContent = `Round ${s.round} • Active Stakes`;
       document.getElementById('consequenceDisplay').textContent = s.consequence;
-      document.getElementById('thresholdDisplay').textContent = `Triggers at ${formatPHP(s.threshold)} difference`;
+      const winStatus = formatWindowStatus(s.startAt, s.endAt);
+      document.getElementById('thresholdDisplay').textContent = `Triggers at ${formatPHP(s.threshold)} difference` + (winStatus ? ' • ' + winStatus : '');
       document.getElementById('settingThreshold').value = s.threshold;
       document.getElementById('settingConsequence').value = s.consequence;
+      document.getElementById('settingGameStart').value = s.startAt || '';
+      document.getElementById('settingGameEnd').value = s.endAt || '';
       document.getElementById('winLossBadge').textContent = `M ${data.wins?.Mark || 0} – ${data.wins?.Francis || 0} F`;
 
       const m = data.totals.Mark || 0, o = data.totals.Francis || 0, diff = Math.abs(m - o);
@@ -1578,7 +1605,7 @@
 
       const tb = document.getElementById('expTableBody'), ml = document.getElementById('expMobileList');
       tb.innerHTML = ''; ml.innerHTML = '';
-      if (!data.expenses.length) { ml.innerHTML = '<div class="empty-state">No expenses yet this round.</div>'; }
+      if (!data.expenses.length) { ml.innerHTML = '<div class="empty-state">No expenses yet in this window.</div>'; }
       else {
         data.expenses.forEach(ex => {
           const badge = renderAIBadge(ex.aiStatus, ex.aiNote);
@@ -1597,11 +1624,14 @@
     }
 
     function renderFitness(data) {
-      document.getElementById('fitnessWeekLabel').textContent = `This Week (${data.week.label})`;
+      const fitStatus = formatWindowStatus(data.startAt, data.endAt);
+      document.getElementById('fitnessWeekLabel').textContent = fitStatus || `This Week (${data.week.label})`;
       document.getElementById('fitnessGoalDisplay').textContent = `Target: ${formatKm(data.goal)} each`;
       document.getElementById('fitnessConsequenceDisplay').textContent = `Missed-goal consequence: ${data.consequence}`;
       document.getElementById('settingWeeklyKm').value = data.goal;
       document.getElementById('settingFitConsequence').value = data.consequence;
+      document.getElementById('settingFitStart').value = data.startAt || '';
+      document.getElementById('settingFitEnd').value = data.endAt || '';
 
       document.getElementById('fitnessAlertBanner').classList.toggle('show', !!data.owedBy && !prefs.restWeek);
       if (data.owedBy) document.getElementById('fitnessAlertText').textContent = `${data.owedBy} missed last week's (${data.owedWeek}) goal! Consequence: ${data.consequence}`;
@@ -1617,7 +1647,7 @@
 
       const tb = document.getElementById('runTableBody'), ml = document.getElementById('runMobileList');
       tb.innerHTML = ''; ml.innerHTML = '';
-      if (!data.runs.length) { ml.innerHTML = '<div class="empty-state">No runs yet — log your first run to start the week.</div>'; return; }
+      if (!data.runs.length) { ml.innerHTML = '<div class="empty-state">No runs yet in this window — log your first run.</div>'; return; }
       data.runs.forEach(r => {
         const badge = renderAIBadge(r.aiStatus, r.aiNote);
         const link = r.proofUrl ? `<a class="proof-link" href="${r.proofUrl}" target="_blank">Proof</a>` : '';
@@ -1766,6 +1796,15 @@
         .then(res => { renderApprovals(res.approvals); toggleSettings('settingsDrawer'); showToast('Sent for approval!'); })
         .catch(err => showToast(err.message, true));
     }
+    function proposeGameDates() {
+      const start = document.getElementById('settingGameStart').value;
+      const end = document.getElementById('settingGameEnd').value;
+      if (start && end && new Date(end) <= new Date(start)) return showToast('End time must be after start time.', true);
+      const label = (start || end) ? `Set Expense Game window: ${start || 'now'} to ${end || 'open'}` : 'Clear Expense Game schedule';
+      callApi('createApprovalRequest', currentToken, 'UPDATE_GAME_DATES', label, { start, end })
+        .then(res => { renderApprovals(res.approvals); toggleSettings('settingsDrawer'); showToast('Schedule request sent!'); })
+        .catch(err => showToast(err.message, true));
+    }
     function proposeNewRound() {
       const threshold = document.getElementById('settingThreshold').value, consequence = document.getElementById('settingConsequence').value;
       callApi('createApprovalRequest', currentToken, 'NEW_GAME_ROUND', `Start New Round: ₱${threshold} limit • "${consequence}"`, { threshold, consequence })
@@ -1782,6 +1821,15 @@
       const c = document.getElementById('settingFitConsequence').value;
       callApi('createApprovalRequest', currentToken, 'UPDATE_FITNESS_CONSEQUENCE', `Change Fitness consequence to "${c}"`, { consequence: c })
         .then(res => { renderApprovals(res.approvals); toggleSettings('fitnessDrawer'); showToast('Fitness consequence change sent!'); })
+        .catch(err => showToast(err.message, true));
+    }
+    function proposeFitnessDates() {
+      const start = document.getElementById('settingFitStart').value;
+      const end = document.getElementById('settingFitEnd').value;
+      if (start && end && new Date(end) <= new Date(start)) return showToast('End time must be after start time.', true);
+      const label = (start || end) ? `Set Fitness window: ${start || 'now'} to ${end || 'open'}` : 'Clear Fitness schedule';
+      callApi('createApprovalRequest', currentToken, 'UPDATE_FITNESS_DATES', label, { start, end })
+        .then(res => { renderApprovals(res.approvals); toggleSettings('fitnessDrawer'); showToast('Schedule request sent!'); })
         .catch(err => showToast(err.message, true));
     }
     function handleDecision(id, decision) {
