@@ -847,7 +847,7 @@
         <div class="form-group"><label>Target Date</label><input type="date" id="prefTripDate"></div>
       </div>
       <div class="form-group"><label>Header Quote / Inside Joke</label><input type="text" id="prefQuote" placeholder="e.g., No iced coffee = closer to the beach"></div>
-      <div class="form-group"><label>Wallet Number (QR Modal)</label><input type="text" id="prefWallet" placeholder="09XX-XXX-XXXX"></div>
+      <div class="form-group"><label>Wallet Number (QR Modal)</label><input type="text" id="prefWallet" placeholder="0963-527-0412"></div>
       <div class="form-group"><label>Quick Amounts (comma-separated)</label><input type="text" id="prefQuickAmounts" placeholder="500,1000,1500"></div>
       <div class="form-group"><label>Expense Categories (comma-separated)</label><input type="text" id="prefCategories" placeholder="Food,Coffee,Transport,Shopping,Other"></div>
       <div class="form-group"><label>Background Photo URL (optional)</label><input type="url" id="prefBgUrl" placeholder="https://..."></div>
@@ -886,7 +886,7 @@
       </div>
       <div style="font-size:0.78rem; color:var(--text-muted); font-weight:700; text-transform:uppercase; letter-spacing:0.05em;">GCash / Wallet Number</div>
       <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin:8px 0 16px;">
-        <span id="walletNumber" style="font-size:1.1rem; font-weight:800; letter-spacing:0.04em;">09XX-XXX-XXXX</span>
+        <span id="walletNumber" style="font-size:1.1rem; font-weight:800; letter-spacing:0.04em;">0963-527-0412</span>
         <button type="button" class="pill-btn" onclick="copyWalletNumber()">Copy</button>
       </div>
       <button class="btn-primary" onclick="document.getElementById('qrModal').classList.remove('open')">Close</button>
@@ -928,7 +928,7 @@
       tripTitle: 'FM 2027 Goal Tracker',
       tripDate: '',
       quote: '',
-      wallet: '09XX-XXX-XXXX',
+      wallet: '0963-527-0412',
       quickAmounts: '500,1000,1500',
       categories: 'Food,Coffee,Transport,Shopping,Other',
       bgUrl: '',
@@ -1001,7 +1001,7 @@
       else { document.body.classList.remove('has-bg'); }
 
       document.getElementById('appTitle').textContent = prefs.tripTitle || 'FM 2027 Goal Tracker';
-      document.getElementById('walletNumber').textContent = prefs.wallet || '09XX-XXX-XXXX';
+      document.getElementById('walletNumber').textContent = prefs.wallet || '0963-527-0412';
       const qb = document.getElementById('quoteBanner');
       if (prefs.quote) { qb.textContent = prefs.quote; qb.style.display = 'block'; } else { qb.style.display = 'none'; }
 
@@ -1060,7 +1060,7 @@
       prefs.tripTitle = document.getElementById('prefTripTitle').value.trim() || 'FM 2027 Goal Tracker';
       prefs.tripDate = document.getElementById('prefTripDate').value;
       prefs.quote = document.getElementById('prefQuote').value.trim();
-      prefs.wallet = document.getElementById('prefWallet').value.trim() || '09XX-XXX-XXXX';
+      prefs.wallet = document.getElementById('prefWallet').value.trim() || '0963-527-0412';
       prefs.quickAmounts = document.getElementById('prefQuickAmounts').value.trim() || '500,1000,1500';
       prefs.categories = document.getElementById('prefCategories').value.trim() || 'Food,Coffee,Transport,Shopping,Other';
       prefs.bgUrl = document.getElementById('prefBgUrl').value.trim();
