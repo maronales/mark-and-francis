@@ -133,10 +133,7 @@
 
     /* Skeleton Loader */
     @keyframes shimmer { 0% { opacity: 0.45; } 50% { opacity: 0.9; } 100% { opacity: 0.45; } }
-    .skeleton {
-      height: 82px; border-radius: 18px; background: var(--surface-subtle);
-      animation: shimmer 1.2s infinite ease-in-out;
-    }
+    .skeleton { height: 82px; border-radius: 18px; background: var(--surface-subtle); animation: shimmer 1.2s infinite ease-in-out; }
 
     .container { max-width: 1120px; margin: 0 auto; }
 
@@ -158,10 +155,7 @@
       background: var(--surface-subtle); color: var(--text-main); font-weight: 700; cursor: pointer;
       transition: all .18s ease;
     }
-    .user-btn.selected {
-      border-color: var(--primary); background: rgba(79,70,229,.12); color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(79,70,229,.12);
-    }
+    .user-btn.selected { border-color: var(--primary); background: rgba(79,70,229,.12); color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,.12); }
     .pin-input { text-align: center; letter-spacing: 0.4em; font-size: 1.45rem !important; font-weight: 800; }
     .auth-hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 10px; }
 
@@ -235,7 +229,7 @@
     /* Mobile Bottom-Sheet Form Styling */
     .sheet-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.5); backdrop-filter: blur(4px); z-index: 940; }
     .sheet-backdrop.open { display: block; }
-    .sheet-handle { display: none; width: 42px; height: 4px; border-radius: 99px; background: var(--border-soft); margin: 0 auto 12px; }
+    .sheet-handle { display: none; width: 44px; height: 5px; border-radius: 99px; background: var(--text-muted); opacity: 0.35; margin: 0 auto 14px; cursor: grab; }
     .form-card-close { display: none; }
     @media (max-width: 859px) {
       .form-sheet-card {
@@ -262,7 +256,7 @@
 
     /* Filter Bar (Search + Pills) */
     .filter-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-    .filter-bar input { padding: 8px 12px; font-size: 0.82rem; border-radius: 11px; }
+    .filter-bar input { padding: 8px 12px; font-size: 0.86rem; border-radius: 11px; }
     .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
     .fpill {
       padding: 5px 11px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
@@ -356,7 +350,11 @@
     .card {
       background: var(--surface); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
       border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow-card);
-      min-width: 0; overflow-x: clip;
+      min-width: 0; overflow-x: clip; transition: box-shadow .3s ease, border-color .3s ease;
+    }
+    .card.goal-hit {
+      border: 1.5px solid rgba(16, 185, 129, 0.55);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14), var(--shadow-card);
     }
     .card-hero { background: linear-gradient(135deg, #0f172a 0%, #312e81 100%); color: #fff; border: none; }
     .card-hero .card-label { color: #c7d2fe; }
@@ -365,10 +363,7 @@
     .card-game-hero { background: linear-gradient(135deg, #4338ca 0%, #7c3aed 100%); color: #fff; border: none; margin-bottom: 16px; }
     .card-fitness-hero { background: linear-gradient(135deg, #0f766e 0%, #059669 100%); color: #fff; border: none; margin-bottom: 16px; }
 
-    .pace-pill {
-      display: inline-block; margin-top: 8px; padding: 3px 9px; border-radius: 999px;
-      font-size: 0.7rem; font-weight: 700; background: rgba(52,211,153,.2); color: #6ee7b7;
-    }
+    .pace-pill { display: inline-block; margin-top: 8px; padding: 3px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; background: rgba(52,211,153,.2); color: #6ee7b7; }
     .pace-pill.behind { background: rgba(251,191,36,.2); color: #fde68a; }
 
     .card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
@@ -418,15 +413,13 @@
     /* Sticky IOU Balance & Live Preview */
     .iou-sticky-banner {
       position: sticky; top: 8px; z-index: 20;
-      padding: 12px 14px; border-radius: 13px; background: var(--surface-solid);
+      padding: 12px 14px; border-radius: 13px;
+      background: var(--surface); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       border: 1.5px solid var(--border-soft); box-shadow: 0 6px 18px -8px rgba(15,23,42,.18);
       font-weight: 800; margin-bottom: 12px; font-size: 0.88rem; overflow-wrap: anywhere;
     }
-    .iou-preview {
-      padding: 9px 12px; border-radius: 11px; margin-bottom: 12px;
-      background: var(--teal-bg); color: var(--teal-text); font-size: 0.8rem; font-weight: 700;
-      display: none; overflow-wrap: anywhere;
-    }
+    @media (min-width: 860px) { .iou-sticky-banner { top: 84px; } }
+    .iou-preview { padding: 9px 12px; border-radius: 11px; margin-bottom: 12px; background: var(--teal-bg); color: var(--teal-text); font-size: 0.8rem; font-weight: 700; display: none; overflow-wrap: anywhere; }
     .iou-preview.show { display: block; }
 
     /* Clearer IOU Settle & Partial Pay Styles */
@@ -468,12 +461,14 @@
     .form-group { margin-bottom: 12px; text-align: left; }
     label { display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em; }
 
+    /* 16px font on mobile prevents iOS Safari auto-zoom */
     input, select {
       width: 100%; padding: 10px 13px; border: 1.5px solid var(--border-soft);
-      border-radius: 13px; font-size: 0.9rem; font-weight: 500;
+      border-radius: 13px; font-size: 16px; font-weight: 500;
       background: var(--surface-subtle); color: var(--text-main); outline: none;
       transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
     }
+    @media (min-width: 860px) { input, select { font-size: 0.9rem; } }
     input:focus, select:focus { border-color: var(--primary); background: var(--surface-solid); box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.14); }
     select {
       appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 36px;
@@ -571,13 +566,10 @@
     .tx-left > div { min-width: 0; flex: 1; }
     .tx-title { font-size: 0.86rem; font-weight: 700; overflow-wrap: anywhere; word-break: break-word; }
     .tx-meta { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; overflow-wrap: anywhere; }
-    .tx-actions {
-      display: none; gap: 8px; flex-wrap: wrap; padding-top: 8px; margin-top: 2px;
-      border-top: 1px dashed var(--border-soft);
-    }
+    .tx-actions { display: none; gap: 8px; flex-wrap: wrap; padding-top: 8px; margin-top: 2px; border-top: 1px dashed var(--border-soft); }
     .tx-item.expanded .tx-actions { display: flex; }
 
-    .empty-state { text-align: center; padding: 26px 14px; color: var(--text-muted); font-size: 0.86rem; }
+    .empty-state { text-align: center; padding: 26px 14px; color: var(--text-muted); font-size: 0.86rem; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 
     /* Modal & Toast */
     .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55); backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 16px; z-index: 980; }
@@ -1008,7 +1000,7 @@
         </div>
       </div>
 
-      <!-- Moved OUTSIDE .card and .main-grid so it renders as a true bottom sheet on mobile -->
+      <!-- True bottom sheet outside .card & .main-grid -->
       <div class="card form-sheet-card" id="sheet-trip" style="margin-top:16px;">
         <div class="sheet-handle"></div>
         <div class="form-card-head">
@@ -1229,23 +1221,55 @@
     const displayName = (u) => u === 'Mark' ? (prefs.nickMark || 'Mark') : (u === 'Francis' ? (prefs.nickFrancis || 'Francis') : u);
     const youTag = (person) => person === currentUser ? '<span class="you-badge">You</span>' : '';
     const haptic = (ms = 12) => { if (navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} };
+    const getChartTheme = () => {
+      const dark = document.body.classList.contains('dark');
+      return { text: dark ? '#cbd5e1' : '#475569', grid: dark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.07)' };
+    };
 
-    /* Bottom-Sheet Controls */
+    /* Bottom-Sheet Controls + Auto-Focus + Drag-to-Dismiss */
     function openCurrentTabSheet() {
       const sheet = document.getElementById('sheet-' + currentTabName);
       if (!sheet) return;
       haptic(12);
       sheet.classList.add('sheet-open');
       document.getElementById('sheetBackdrop').classList.add('open');
+      const firstInput = sheet.querySelector('input[type="number"], input[type="text"]');
+      if (firstInput) setTimeout(() => firstInput.focus(), 180);
     }
     function closeFormSheets() {
-      document.querySelectorAll('.form-sheet-card.sheet-open').forEach(el => el.classList.remove('sheet-open'));
+      document.querySelectorAll('.form-sheet-card.sheet-open').forEach(el => {
+        el.style.transform = '';
+        el.classList.remove('sheet-open');
+      });
       document.getElementById('sheetBackdrop').classList.remove('open');
     }
+    document.querySelectorAll('.sheet-handle').forEach(handle => {
+      let startY = 0;
+      handle.addEventListener('touchstart', e => { startY = e.touches[0].clientY; }, { passive: true });
+      handle.addEventListener('touchend', e => {
+        if (e.changedTouches[0].clientY - startY > 55) closeFormSheets();
+      }, { passive: true });
+    });
 
     function switchTabByName(tab) {
       const btn = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
       if (btn) switchTab(tab, btn);
+    }
+
+    function resetFilter(section) {
+      haptic(8);
+      activeFilters[section] = 'all';
+      const searchId = section === 'fund' ? 'fundSearch' : (section === 'exp' ? 'expSearch' : 'iouSearch');
+      const inp = document.getElementById(searchId);
+      if (inp) inp.value = '';
+      const bar = inp?.closest('.filter-bar');
+      if (bar) {
+        bar.querySelectorAll('.fpill').forEach(p => p.classList.toggle('active', p.dataset.f === 'all'));
+      }
+      if (!latestData) return;
+      if (section === 'fund') renderFund(latestData.fund);
+      else if (section === 'exp') renderGame(latestData.game, latestData.fitness.shields);
+      else if (section === 'iou') renderTrip(latestData.fund, latestData.itinerary, latestData.ious);
     }
 
     /* Pull-to-Refresh */
@@ -1476,7 +1500,13 @@
     let savingsChartObj = null, categoryChartObj = null, toastTimer = null;
 
     if (localStorage.getItem('mf_dark') === '1') document.body.classList.add('dark');
-    function toggleDark() { haptic(10); document.body.classList.toggle('dark'); localStorage.setItem('mf_dark', document.body.classList.contains('dark') ? '1' : '0'); applyPrefs(); }
+    function toggleDark() {
+      haptic(10);
+      document.body.classList.toggle('dark');
+      localStorage.setItem('mf_dark', document.body.classList.contains('dark') ? '1' : '0');
+      applyPrefs();
+      if (latestData) { renderFund(latestData.fund); renderGame(latestData.game, latestData.fitness.shields); }
+    }
     function setSyncing(isSyncing) { document.getElementById('syncIndicator').classList.toggle('active', isSyncing); document.getElementById('syncIcon').classList.toggle('spinning', isSyncing); }
 
     function manualSync(cb) {
@@ -1761,10 +1791,10 @@
       const paceHtml = paceDiff >= 0
         ? `<span class="pace-pill">✓ ${paceDiff === 0 ? 'Right on pace' : formatPHP(paceDiff) + ' ahead of pace'}</span>`
         : `<span class="pace-pill behind">⚠ ${formatPHP(Math.abs(paceDiff))} behind pace</span>`;
-      let html = `<div class="card card-hero"><div class="card-label">Total Combined Fund</div><div class="card-value">${formatPHP(data.totalBalance)}</div><div class="progress-wrap"><div class="progress-bar" style="width:${pct}%; background:#34d399;"></div></div><div class="progress-meta"><span>${pct}% of ${formatPHP(data.goal)}</span><span>${pct >= 100 ? 'Goal hit!' : formatPHP(data.goal - data.totalBalance) + ' left'}</span></div>${paceHtml}</div>`;
+      let html = `<div class="card card-hero ${pct >= 100 ? 'goal-hit' : ''}"><div class="card-label">Total Combined Fund</div><div class="card-value">${formatPHP(data.totalBalance)}</div><div class="progress-wrap"><div class="progress-bar" style="width:${pct}%; background:#34d399;"></div></div><div class="progress-meta"><span>${pct}% of ${formatPHP(data.goal)}</span><span>${pct >= 100 ? 'Goal hit!' : formatPHP(data.goal - data.totalBalance) + ' left'}</span></div>${paceHtml}</div>`;
       ['Mark', 'Francis'].forEach(p => {
         const b = data.balances[p] || 0, pPct = Math.min(100, Math.round((b / perGoal) * 100));
-        html += `<div class="card"><div class="card-header"><span class="card-label">${displayName(p)}'s Share${youTag(p)}</span><span class="avatar ${getAvatarClass(p)}">${getAvatarText(p)}</span></div><div class="card-value">${formatPHP(b)}</div><div class="progress-wrap"><div class="progress-bar" style="width:${pPct}%; background:${p === 'Mark' ? 'var(--primary)' : '#f59e0b'};"></div></div><div class="progress-meta"><span>${pPct}% of ${formatPHP(perGoal)}</span><span>${pPct >= 100 ? 'Goal hit!' : formatPHP(perGoal - b) + ' left'}</span></div></div>`;
+        html += `<div class="card ${pPct >= 100 ? 'goal-hit' : ''}"><div class="card-header"><span class="card-label">${displayName(p)}'s Share${youTag(p)}</span><span class="avatar ${getAvatarClass(p)}">${getAvatarText(p)}</span></div><div class="card-value">${formatPHP(b)}</div><div class="progress-wrap"><div class="progress-bar" style="width:${pPct}%; background:${p === 'Mark' ? 'var(--primary)' : '#f59e0b'};"></div></div><div class="progress-meta"><span>${pPct}% of ${formatPHP(perGoal)}</span><span>${pPct >= 100 ? 'Goal hit!' : formatPHP(perGoal - b) + ' left'}</span></div></div>`;
       });
       document.getElementById('summaryGrid').innerHTML = html;
 
@@ -1774,12 +1804,17 @@
         `<div class="chk-cell"><strong>${c.month}</strong><div class="${c.markPaid >= 500 ? 'chk-ok' : ''}">M:${c.markPaid >= 1000 ? '✓✓' : (c.markPaid >= 500 ? '✓' : '·')}</div><div class="${c.francisPaid >= 500 ? 'chk-ok' : ''}">F:${c.francisPaid >= 1000 ? '✓✓' : (c.francisPaid >= 500 ? '✓' : '·')}</div></div>`
       ).join('');
       if (window.Chart) {
+        const ct = getChartTheme();
         const ctx = document.getElementById('savingsChart').getContext('2d');
         if (savingsChartObj) savingsChartObj.destroy();
         savingsChartObj = new Chart(ctx, {
           type: 'bar',
           data: { labels: (data.checklist || []).map(c => c.month), datasets: [{ label: displayName('Mark'), data: (data.checklist || []).map(c => c.markPaid), backgroundColor: '#6366f1', borderRadius: 6 }, { label: displayName('Francis'), data: (data.checklist || []).map(c => c.francisPaid), backgroundColor: '#f59e0b', borderRadius: 6 }] },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'top', labels: { color: ct.text } } },
+            scales: { x: { ticks: { color: ct.text }, grid: { color: ct.grid } }, y: { ticks: { color: ct.text }, grid: { color: ct.grid } } }
+          }
         });
       }
 
@@ -1792,7 +1827,11 @@
       });
       const tb = document.getElementById('txTableBody'), ml = document.getElementById('txMobileList');
       tb.innerHTML = ''; ml.innerHTML = '';
-      if (!filtered.length) { ml.innerHTML = '<div class="empty-state">No matching transactions. Tap + to add one.</div>'; return; }
+      if (!filtered.length) {
+        const hasFilter = q || activeFilters.fund !== 'all';
+        ml.innerHTML = `<div class="empty-state"><span>No matching transactions.</span>${hasFilter ? '<button type="button" class="pill-btn" onclick="resetFilter(\'fund\')">Reset Filter</button>' : ''}</div>`;
+        return;
+      }
       filtered.forEach(tx => {
         const isNeg = tx.type === 'Withdrawal', cls = isNeg ? 'amt-neg' : 'amt-pos', s = isNeg ? '-' : '+';
         const mineCls = tx.person === currentUser ? 'is-mine' : '';
@@ -1826,10 +1865,15 @@
         <div class="card"><div class="card-header"><span class="card-label">${displayName('Francis')}${youTag('Francis')} ${shields?.Francis ? '🛡️' : ''}</span><span class="avatar avatar-francis">${getAvatarText('Francis')}</span></div><div class="card-value">${formatPHP(o)}</div></div>`;
 
       if (window.Chart) {
+        const ct = getChartTheme();
         const cats = Object.keys(data.categories || {}), vals = Object.values(data.categories || {});
         const ctx = document.getElementById('categoryChart').getContext('2d');
         if (categoryChartObj) categoryChartObj.destroy();
-        categoryChartObj = new Chart(ctx, { type: 'doughnut', data: { labels: cats.length ? cats : ['No expenses'], datasets: [{ data: vals.length ? vals : [1], backgroundColor: ['#6366f1','#f59e0b','#10b981','#ef4444','#64748b'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } } });
+        categoryChartObj = new Chart(ctx, {
+          type: 'doughnut',
+          data: { labels: cats.length ? cats : ['No expenses'], datasets: [{ data: vals.length ? vals : [1], backgroundColor: ['#6366f1','#f59e0b','#10b981','#ef4444','#64748b'], borderWidth: 0 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: ct.text } } } }
+        });
       }
 
       const q = (document.getElementById('expSearch')?.value || '').trim().toLowerCase();
@@ -1841,8 +1885,10 @@
       });
       const tb = document.getElementById('expTableBody'), ml = document.getElementById('expMobileList');
       tb.innerHTML = ''; ml.innerHTML = '';
-      if (!filtered.length) { ml.innerHTML = '<div class="empty-state">No matching expenses. Tap + to add one.</div>'; }
-      else {
+      if (!filtered.length) {
+        const hasFilter = q || activeFilters.exp !== 'all';
+        ml.innerHTML = `<div class="empty-state"><span>No matching expenses.</span>${hasFilter ? '<button type="button" class="pill-btn" onclick="resetFilter(\'exp\')">Reset Filter</button>' : ''}</div>`;
+      } else {
         filtered.forEach(ex => {
           const badge = renderAIBadge(ex.aiStatus, ex.aiNote);
           const link = ex.proofUrl ? `<a class="flag-btn" href="${ex.proofUrl}" target="_blank" onclick="event.stopPropagation()">View Receipt</a>` : '';
@@ -1872,11 +1918,11 @@
       if (data.owedBy) document.getElementById('fitnessAlertText').textContent = `${data.owedBy} missed last week's (${data.owedWeek}) goal! Consequence: ${data.consequence}`;
 
       const m = data.totals.Mark || 0, o = data.totals.Francis || 0, total = m + o, cGoal = data.goal * 2;
-      let html = `<div class="card"><div class="card-label">Combined Distance</div><div class="card-value">${formatKm(total)}</div><div class="progress-wrap"><div class="progress-bar" style="width:${Math.min(100, Math.round((total / cGoal) * 100))}%; background:#0d9488;"></div></div><div class="progress-meta"><span>of ${formatKm(cGoal)}</span></div></div>`;
+      let html = `<div class="card ${total >= cGoal ? 'goal-hit' : ''}"><div class="card-label">Combined Distance</div><div class="card-value">${formatKm(total)}</div><div class="progress-wrap"><div class="progress-bar" style="width:${Math.min(100, Math.round((total / cGoal) * 100))}%; background:#0d9488;"></div></div><div class="progress-meta"><span>of ${formatKm(cGoal)}</span></div></div>`;
       ['Mark', 'Francis'].forEach(p => {
         const km = data.totals[p] || 0, pct = Math.min(100, Math.round((km / data.goal) * 100));
         const st = data.streaks?.[p] || 0, sh = data.shields?.[p] ? '🛡️' : '';
-        html += `<div class="card"><div class="card-header"><span class="card-label">${displayName(p)}${youTag(p)} ${st > 0 ? '🔥' + st + 'w' : ''} ${sh}</span><span class="avatar ${getAvatarClass(p)}">${getAvatarText(p)}</span></div><div class="card-value">${formatKm(km)}</div><div class="progress-wrap"><div class="progress-bar" style="width:${pct}%; background:${km >= data.goal ? '#10b981' : '#6366f1'};"></div></div><div class="progress-meta"><span>${pct}% of ${formatKm(data.goal)}</span><span>${km >= data.goal ? 'Goal hit!' : formatKm(data.goal - km) + ' left'}</span></div></div>`;
+        html += `<div class="card ${km >= data.goal ? 'goal-hit' : ''}"><div class="card-header"><span class="card-label">${displayName(p)}${youTag(p)} ${st > 0 ? '🔥' + st + 'w' : ''} ${sh}</span><span class="avatar ${getAvatarClass(p)}">${getAvatarText(p)}</span></div><div class="card-value">${formatKm(km)}</div><div class="progress-wrap"><div class="progress-bar" style="width:${pct}%; background:${km >= data.goal ? '#10b981' : '#6366f1'};"></div></div><div class="progress-meta"><span>${pct}% of ${formatKm(data.goal)}</span><span>${km >= data.goal ? 'Goal hit!' : formatKm(data.goal - km) + ' left'}</span></div></div>`;
       });
       document.getElementById('fitnessSummaryGrid').innerHTML = html;
 
@@ -1920,35 +1966,38 @@
         if (q && !(io.note + ' ' + io.paidBy + ' ' + io.date).toLowerCase().includes(q)) return false;
         return true;
       });
-      document.getElementById('iouList').innerHTML = filtered.length
-        ? filtered.map(io => {
-            const tagMap = { SPLIT: '50/50', LENT: 'Lent 100%', TREAT: 'Treat' };
-            const tag = `<span class="cat-tag">${tagMap[io.splitType] || '50/50'}</span>`;
-            const mineCls = io.paidBy === currentUser ? 'is-mine' : '';
-            const isOpen = io.status === 'OPEN' && io.splitType !== 'TREAT';
-            const stateCls = isOpen ? 'iou-open' : (io.status === 'SETTLED' ? 'iou-settled' : '');
-            const owed = io.splitType === 'LENT' ? io.amount : io.amount / 2;
-            const owedMeta = isOpen ? ` • Owes ${formatPHP(owed)}` : '';
-            const safeNote = (io.note || 'IOU').replace(/'/g, "\\'");
-            const action = io.splitType === 'TREAT'
-              ? '<span class="amount-pill amt-neutral">Free</span>'
-              : (isOpen
-                  ? `<div class="iou-row-actions">
-                       <button type="button" class="btn-part" onclick="event.stopPropagation();openPartialIou(${io.rowIndex}, ${owed}, '${safeNote}')">Part Pay</button>
-                       <button type="button" class="btn-settle" onclick="event.stopPropagation();settleIou(${io.rowIndex})">✓ Settle</button>
-                     </div>`
-                  : '<span class="amount-pill amt-pos">✓ Settled</span>');
-            return `<div class="tx-item ${mineCls} ${stateCls}">
-              <div class="tx-main">
-                <div style="min-width:0; flex:1 1 150px;">
-                  <div class="tx-title">${io.note} ${tag}</div>
-                  <div class="tx-meta">${displayName(io.paidBy)}${youTag(io.paidBy)} paid ${formatPHP(io.amount)}${owedMeta} • ${io.date}</div>
-                </div>
-                ${action}
-              </div>
-            </div>`;
-          }).join('')
-        : '<div class="empty-state">No matching IOUs. Tap + to add one.</div>';
+      if (!filtered.length) {
+        const hasFilter = q || activeFilters.iou !== 'all';
+        document.getElementById('iouList').innerHTML = `<div class="empty-state"><span>No matching IOUs.</span>${hasFilter ? '<button type="button" class="pill-btn" onclick="resetFilter(\'iou\')">Reset Filter</button>' : ''}</div>`;
+        return;
+      }
+      document.getElementById('iouList').innerHTML = filtered.map(io => {
+        const tagMap = { SPLIT: '50/50', LENT: 'Lent 100%', TREAT: 'Treat' };
+        const tag = `<span class="cat-tag">${tagMap[io.splitType] || '50/50'}</span>`;
+        const mineCls = io.paidBy === currentUser ? 'is-mine' : '';
+        const isOpen = io.status === 'OPEN' && io.splitType !== 'TREAT';
+        const stateCls = isOpen ? 'iou-open' : (io.status === 'SETTLED' ? 'iou-settled' : '');
+        const owed = io.splitType === 'LENT' ? io.amount : io.amount / 2;
+        const owedMeta = isOpen ? ` • Owes ${formatPHP(owed)}` : '';
+        const safeNote = (io.note || 'IOU').replace(/'/g, "\\'");
+        const action = io.splitType === 'TREAT'
+          ? '<span class="amount-pill amt-neutral">Free</span>'
+          : (isOpen
+              ? `<div class="iou-row-actions">
+                   <button type="button" class="btn-part" onclick="event.stopPropagation();openPartialIou(${io.rowIndex}, ${owed}, '${safeNote}')">Part Pay</button>
+                   <button type="button" class="btn-settle" onclick="event.stopPropagation();settleIou(${io.rowIndex})">✓ Settle</button>
+                 </div>`
+              : '<span class="amount-pill amt-pos">✓ Settled</span>');
+        return `<div class="tx-item ${mineCls} ${stateCls}">
+          <div class="tx-main">
+            <div style="min-width:0; flex:1 1 150px;">
+              <div class="tx-title">${io.note} ${tag}</div>
+              <div class="tx-meta">${displayName(io.paidBy)}${youTag(io.paidBy)} paid ${formatPHP(io.amount)}${owedMeta} • ${io.date}</div>
+            </div>
+            ${action}
+          </div>
+        </div>`;
+      }).join('');
     }
 
     function renderApprovals(list) {
