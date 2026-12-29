@@ -996,23 +996,6 @@
             </div>
           </div>
           <div id="iouBalanceCard" class="iou-sticky-banner">All settled!</div>
-          <div class="form-sheet-card" id="sheet-trip">
-            <div class="sheet-handle"></div>
-            <div class="form-card-head">
-              <h2 class="section-title">Log Expense / IOU</h2>
-              <button type="button" class="form-card-close" onclick="closeFormSheets()">&times;</button>
-            </div>
-            <form id="iouForm">
-              <div class="form-row">
-                <div class="form-group"><label>Amount (₱)</label><input type="number" id="iouAmount" step="0.01" min="0.01" placeholder="400" required oninput="updateIouPreview()"></div>
-                <div class="form-group"><label>Paid By</label><select id="iouPaidBy" onchange="updateIouPreview()"><option value="Mark">Mark</option><option value="Francis">Francis</option></select></div>
-              </div>
-              <div class="form-group"><label>Type</label><select id="iouSplitType" onchange="updateIouPreview()"><option value="SPLIT">50/50 Split</option><option value="LENT">Lent / Full Owe (100%)</option><option value="TREAT">Treat (Free)</option></select></div>
-              <div class="form-group"><label>Note / Item</label><input type="text" id="iouNote" placeholder="e.g., Grab, Dinner, Borrowed cash"></div>
-              <div id="iouPreview" class="iou-preview"></div>
-              <button type="submit" class="btn-primary btn-teal submit-guard" id="iouSubmitBtn">Log Expense / IOU</button>
-            </form>
-          </div>
           <div class="filter-bar" style="margin-top:14px;">
             <input type="text" id="iouSearch" placeholder="Search IOU notes..." oninput="if(latestData) renderTrip(latestData.fund, latestData.itinerary, latestData.ious)">
             <div class="filter-pills">
@@ -1023,6 +1006,25 @@
           </div>
           <div id="iouList" class="mobile-list" style="margin-top:8px; display:flex;"></div>
         </div>
+      </div>
+
+      <!-- Moved OUTSIDE .card and .main-grid so it renders as a true bottom sheet on mobile -->
+      <div class="card form-sheet-card" id="sheet-trip" style="margin-top:16px;">
+        <div class="sheet-handle"></div>
+        <div class="form-card-head">
+          <h2 class="section-title">Log Expense / IOU</h2>
+          <button type="button" class="form-card-close" onclick="closeFormSheets()">&times;</button>
+        </div>
+        <form id="iouForm">
+          <div class="form-row">
+            <div class="form-group"><label>Amount (₱)</label><input type="number" id="iouAmount" step="0.01" min="0.01" placeholder="400" required oninput="updateIouPreview()"></div>
+            <div class="form-group"><label>Paid By</label><select id="iouPaidBy" onchange="updateIouPreview()"><option value="Mark">Mark</option><option value="Francis">Francis</option></select></div>
+          </div>
+          <div class="form-group"><label>Type</label><select id="iouSplitType" onchange="updateIouPreview()"><option value="SPLIT">50/50 Split</option><option value="LENT">Lent / Full Owe (100%)</option><option value="TREAT">Treat (Free)</option></select></div>
+          <div class="form-group"><label>Note / Item</label><input type="text" id="iouNote" placeholder="e.g., Grab, Dinner, Borrowed cash"></div>
+          <div id="iouPreview" class="iou-preview"></div>
+          <button type="submit" class="btn-primary btn-teal submit-guard" id="iouSubmitBtn">Log Expense / IOU</button>
+        </form>
       </div>
     </div>
 
